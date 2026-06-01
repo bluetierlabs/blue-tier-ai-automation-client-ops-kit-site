@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+  <title>EstiMate — Estimates &amp; Invoices</title>
+  <meta name="description" content="Create, send, and track client estimates and invoices from your phone. Works offline, installs to your home screen.">
+  <meta name="theme-color" content="#0b3d91">
+
+  <!-- iOS home-screen / PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EstiMate">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- App content is rendered into #view by app.js based on the URL hash route -->
+  <main id="view" aria-live="polite"></main>
+
+  <!-- Bottom tab bar -->
+  <nav id="tabbar" class="tabbar" aria-label="Primary">
+    <a href="#/" data-tab="dashboard">
+      <span class="ico">▤</span><span>Work</span>
+    </a>
+    <a href="#/clients" data-tab="clients">
+      <span class="ico">☺</span><span>Clients</span>
+    </a>
+    <a href="#/new" class="tab-fab" data-tab="new" aria-label="New estimate">＋</a>
+    <a href="#/invoices" data-tab="invoices">
+      <span class="ico">▦</span><span>Invoices</span>
+    </a>
+    <a href="#/settings" data-tab="settings">
+      <span class="ico">⚙</span><span>Settings</span>
+    </a>
+  </nav>
+
+  <!-- jsPDF for client-side PDF generation (cached offline by the service worker) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="store.js" defer></script>
+  <script src="pdf.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
