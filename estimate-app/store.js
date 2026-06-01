@@ -32,10 +32,16 @@
       if (!raw) return structuredClone(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
       // shallow-merge so new fields added in updates don't break old saves
-      return Object.assign(structuredClone(DEFAULT_STATE), parsed, {
+      const merged = Object.assign(structuredClone(DEFAULT_STATE), parsed, {
         business: Object.assign({}, DEFAULT_STATE.business, parsed.business),
         counters: Object.assign({}, DEFAULT_STATE.counters, parsed.counters)
       });
+      // backfill fields added in later versions onto older saved documents
+      (merged.documents || []).forEach(d => {
+        if (!Array.isArray(d.photos)) d.photos = [];
+        if (typeof d.signature === "undefined") d.signature = null;
+      });
+      return merged;
     } catch (e) {
       console.error("Failed to load state, starting fresh", e);
       return structuredClone(DEFAULT_STATE);
@@ -97,6 +103,8 @@
       taxRate: state.business.taxRate || 0,
       discount: 0,                  // flat amount off
       notes: state.business.notes || "",
+      photos: [],                   // { id, dataUrl, w, h } (downscaled JPEG)
+      signature: null,              // { dataUrl, w, h, name, signedAt }
       status: "draft",              // estimate: draft|sent|accepted|declined
       createdAt: Date.now(),        // invoice:  draft|sent|paid
       paidAt: null,
