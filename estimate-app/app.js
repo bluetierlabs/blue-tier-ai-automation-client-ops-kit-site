@@ -175,6 +175,19 @@
         <div class="grand"><span>${isInv ? "Amount due" : "Total"}</span><span>${money(t.total)}</span></div>
       </div>
 
+      <div class="card">
+        <div class="card-head"><h2>Photos</h2></div>
+        <div id="photoGrid" class="photo-grid">${photoThumbs(doc.photos)}</div>
+        <label class="btn btn-ghost block" style="text-align:center">＋ Add photo
+          <input id="photoInput" type="file" accept="image/*" multiple hidden>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Client signature</h2></div>
+        <div id="sigArea">${sigAreaHTML(doc.signature)}</div>
+      </div>
+
       <div class="card form">
         <label class="lbl">Status
           <select id="statusSel">
@@ -255,6 +268,159 @@
       const inv = Store.convertToInvoice(id);
       if (inv) go("#/doc/" + inv.id);
     });
+
+    // --- Photos ---
+    $("#photoInput").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      e.target.value = "";                       // allow re-picking the same file
+      for (const f of files) {
+        try {
+          const img = await readImageScaled(f, 1200, 0.6);
+          doc.photos.push({ id: Store.uid(), ...img });
+          Store.saveDocument(doc);               // throws if storage is full
+        } catch (err) {
+          doc.photos.pop();
+          alert(isQuota(err)
+            ? "This device's storage is full — that photo is too large to save. Remove a photo or export a backup first."
+            : "Sorry, that photo couldn't be added.");
+          break;
+        }
+      }
+      docScreen(id);
+    });
+    document.querySelectorAll(".thumb-del").forEach(btn =>
+      btn.addEventListener("click", (e) => {
+        doc.photos.splice(Number(e.currentTarget.dataset.i), 1);
+        Store.saveDocument(doc);
+        docScreen(id);
+      }));
+
+    // --- Signature ---
+    const addSig = $("#addSig");
+    if (addSig) addSig.addEventListener("click", () => openSignaturePad(doc, () => docScreen(id)));
+    const clearSig = $("#clearSig");
+    if (clearSig) clearSig.addEventListener("click", () => {
+      doc.signature = null;
+      Store.saveDocument(doc);
+      docScreen(id);
+    });
+  }
+
+  /* ---------- photos + signature helpers ---------- */
+  function photoThumbs(photos) {
+    if (!photos || !photos.length) return `<p class="muted sm">No photos added.</p>`;
+    return photos.map((p, i) => `
+      <div class="thumb">
+        <img src="${p.dataUrl}" alt="">
+        <button class="thumb-del" data-i="${i}" type="button" aria-label="Remove photo">✕</button>
+      </div>`).join("");
+  }
+
+  function sigAreaHTML(sig) {
+    if (sig && sig.dataUrl) {
+      return `<div class="sig-saved">
+          <img src="${sig.dataUrl}" alt="signature">
+          <p class="muted sm">Accepted by <strong>${esc(sig.name || "")}</strong><br>
+            ${esc(new Date(sig.signedAt).toLocaleString())}</p>
+          <button class="btn btn-danger block" id="clearSig" type="button">Clear signature</button>
+        </div>`;
+    }
+    return `<p class="muted sm">Not signed yet. Hand the device to your client to sign.</p>
+      <button class="btn btn-accent block" id="addSig" type="button">✍︎ Add signature</button>`;
+  }
+
+  // Downscale an uploaded image to a max dimension and re-encode as JPEG so it
+  // fits in localStorage. Returns { dataUrl, w, h }.
+  function readImageScaled(file, maxDim, quality) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = () => reject(fr.error);
+      fr.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          const scale = Math.min(1, maxDim / Math.max(w, h));
+          w = Math.max(1, Math.round(w * scale));
+          h = Math.max(1, Math.round(h * scale));
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve({ dataUrl: cv.toDataURL("image/jpeg", quality), w, h });
+        };
+        img.onerror = () => reject(new Error("Unreadable image"));
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function isQuota(e) {
+    return !!e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
+  }
+
+  // Modal signature pad: draw with finger/mouse, capture name, save to the doc.
+  function openSignaturePad(doc, onDone) {
+    const overlay = document.createElement("div");
+    overlay.className = "modal";
+    overlay.innerHTML = `
+      <div class="modal-card">
+        <h2>Sign here</h2>
+        <p class="muted sm">Sign in the box, then enter your name.</p>
+        <canvas id="sigCanvas" class="sig-pad"></canvas>
+        <input id="sigName" type="text" placeholder="Full name" autocomplete="name">
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="sigClear" type="button">Clear</button>
+          <button class="btn btn-ghost" id="sigCancel" type="button">Cancel</button>
+          <button class="btn btn-primary" id="sigSave" type="button">Save</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+
+    const canvas = overlay.querySelector("#sigCanvas");
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.scale(dpr, dpr);
+    ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0f172a";
+
+    let drawing = false, dirty = false, last = null;
+    const pos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const p = e.touches ? e.touches[0] : e;
+      return { x: p.clientX - r.left, y: p.clientY - r.top };
+    };
+    const start = (e) => { e.preventDefault(); drawing = true; last = pos(e); };
+    const move = (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p; dirty = true;
+    };
+    const end = () => { drawing = false; };
+    canvas.addEventListener("pointerdown", start);
+    canvas.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    canvas.addEventListener("touchstart", start, { passive: false });
+    canvas.addEventListener("touchmove", move, { passive: false });
+    canvas.addEventListener("touchend", end);
+
+    const close = () => { window.removeEventListener("pointerup", end); overlay.remove(); };
+    overlay.querySelector("#sigClear").onclick = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); dirty = false; };
+    overlay.querySelector("#sigCancel").onclick = close;
+    overlay.querySelector("#sigSave").onclick = () => {
+      const name = overlay.querySelector("#sigName").value.trim();
+      if (!dirty) return alert("Please sign in the box first.");
+      if (!name) return alert("Please enter the signer's name.");
+      doc.signature = { dataUrl: canvas.toDataURL("image/png"), w: canvas.width, h: canvas.height, name, signedAt: Date.now() };
+      if (doc.type === "estimate") doc.status = "accepted"; // signing accepts the estimate
+      try { Store.saveDocument(doc); }
+      catch (e) { doc.signature = null; return alert(isQuota(e) ? "Storage is full — couldn't save the signature." : "Couldn't save the signature."); }
+      close();
+      onDone();
+    };
   }
 
   function settingsScreen() {

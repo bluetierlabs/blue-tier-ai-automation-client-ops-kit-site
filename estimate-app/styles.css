@@ -138,6 +138,41 @@ textarea { resize: vertical; }
 .actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 4px; }
 .actions-grid .btn { width: 100%; }
 
+/* photos */
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.photo-grid:empty { display: none; }
+.thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-del {
+  position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; margin: 0;
+  border: 0; border-radius: 50%; background: rgba(15,23,42,0.72); color: #fff; font-size: 0.8rem;
+}
+
+/* signature */
+.sig-saved { text-align: center; }
+.sig-saved img {
+  width: 100%; max-width: 320px; height: 110px; object-fit: contain;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 0 auto;
+}
+.sig-saved p { margin: 10px 0; }
+
+/* modal (signature pad) */
+.modal {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(8,11,16,0.6); backdrop-filter: blur(3px);
+}
+.modal-card {
+  background: var(--card); border-radius: 18px; padding: 18px; width: 100%; max-width: 460px;
+  border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.modal-card h2 { margin: 0 0 4px; }
+.sig-pad {
+  width: 100%; height: 200px; background: #fff; border: 2px dashed var(--line);
+  border-radius: 12px; margin: 10px 0; touch-action: none; cursor: crosshair; display: block;
+}
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.modal-actions .btn { flex: 1; }
+
 /* empty */
 .empty { text-align: center; color: var(--muted); padding: 48px 16px; line-height: 1.7; }
 

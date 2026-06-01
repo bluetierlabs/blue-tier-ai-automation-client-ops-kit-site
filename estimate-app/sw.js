@@ -1,5 +1,5 @@
 /* sw.js — minimal offline cache. Bump CACHE on every release so clients update. */
-const CACHE = "estimate-v1";
+const CACHE = "estimate-v2";
 const ASSETS = [
   "./",
   "./index.html",

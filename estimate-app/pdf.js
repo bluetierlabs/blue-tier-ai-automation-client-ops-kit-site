@@ -106,23 +106,77 @@
     row("Subtotal", t.subtotal);
     if (t.discount) row("Discount", -t.discount);
     if (doc.taxRate) row("Tax (" + doc.taxRate + "%)", t.tax);
-    pdf.setDrawColor(BRAND).setLineWidth(1).line(tx, y - 4, W - M, y - 4);
+    // divider sits ABOVE the total row (it previously cut through the text)
+    y += 6;
+    pdf.setDrawColor(BRAND).setLineWidth(1).line(tx, y, W - M, y);
     pdf.setLineWidth(0.2);
+    y += 20;
     row(isInvoice ? "Amount Due" : "Total", t.total, true);
+
+    const H = pdf.internal.pageSize.getHeight();
+    const ensure = (need) => { if (y + need > H - 60) { pdf.addPage(); y = M; } };
 
     // Notes
     if (doc.notes) {
+      ensure(60);
       y += 18;
       pdf.setFont("helvetica", "bold").setFontSize(9).setTextColor(MUTE).text("NOTES", M, y);
       pdf.setFont("helvetica", "normal").setFontSize(10).setTextColor(INK);
       const n = pdf.splitTextToSize(doc.notes, W - 2 * M);
       pdf.text(n, M, y + 14);
+      y += 14 + n.length * 13;
     }
 
-    // Footer
-    const H = pdf.internal.pageSize.getHeight();
-    pdf.setFontSize(8).setTextColor(MUTE);
-    pdf.text("Generated with EstiMate", W / 2, H - 24, { align: "center" });
+    // Client signature (drawn above a signature line, with name + timestamp)
+    if (doc.signature && doc.signature.dataUrl) {
+      ensure(120);
+      const sig = doc.signature;
+      y += 30;
+      pdf.setFont("helvetica", "bold").setFontSize(9).setTextColor(MUTE)
+         .text("ACCEPTED & SIGNED", M, y);
+      const sw = 200;
+      const sh = sig.w ? Math.min(64, sw * (sig.h / sig.w)) : 52;
+      try { pdf.addImage(sig.dataUrl, "PNG", M, y + 10, sw, sh); } catch (e) {}
+      const lineY = y + 10 + sh + 6;
+      pdf.setDrawColor(INK).setLineWidth(0.5).line(M, lineY, M + 240, lineY);
+      pdf.setFont("helvetica", "normal").setFontSize(10).setTextColor(INK)
+         .text(sig.name || "", M, lineY + 14);
+      pdf.setFontSize(8).setTextColor(MUTE)
+         .text("Signed " + new Date(sig.signedAt).toLocaleString(), M, lineY + 26);
+      y = lineY + 30;
+    }
+
+    // Photos (2-up grid, paginating onto new pages as needed)
+    if (doc.photos && doc.photos.length) {
+      const gap = 14, cols = 2;
+      const cellW = (W - 2 * M - gap) / cols;
+      // keep the "PHOTOS" header on the same page as the first photo
+      const first = doc.photos[0];
+      const firstH = cellW * (first.w && first.h ? first.h / first.w : 0.75);
+      if (y + 26 + 12 + firstH > H - 60) { pdf.addPage(); y = M; }
+      y += 26;
+      pdf.setFont("helvetica", "bold").setFontSize(9).setTextColor(MUTE).text("PHOTOS", M, y);
+      y += 12;
+      let col = 0, rowMaxH = 0, rowTopY = y;
+      doc.photos.forEach((ph) => {
+        const ratio = ph.w && ph.h ? ph.h / ph.w : 0.75;
+        const imgH = cellW * ratio;
+        if (col === 0 && rowTopY + imgH > H - 60) { pdf.addPage(); rowTopY = M; }
+        const x = M + col * (cellW + gap);
+        try { pdf.addImage(ph.dataUrl, "JPEG", x, rowTopY, cellW, imgH); } catch (e) {}
+        rowMaxH = Math.max(rowMaxH, imgH);
+        if (++col === cols) { col = 0; rowTopY += rowMaxH + gap; rowMaxH = 0; }
+      });
+      y = rowTopY + rowMaxH + 10;
+    }
+
+    // Footer on every page
+    const pages = pdf.internal.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      pdf.setPage(p);
+      pdf.setFontSize(8).setTextColor(MUTE);
+      pdf.text("Generated with EstiMate", W / 2, H - 24, { align: "center" });
+    }
 
     return pdf;
   }
