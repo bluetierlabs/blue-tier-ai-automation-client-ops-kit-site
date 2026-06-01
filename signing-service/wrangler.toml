@@ -1,0 +1,27 @@
+# Cloudflare Worker config for the EstiMate signing backend.
+# Deploy:  npx wrangler deploy
+name = "estimate-signing"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# --- D1 database (create with: npx wrangler d1 create estimate-signing) ---
+# Paste the database_id wrangler prints into the line below.
+[[d1_databases]]
+binding = "DB"
+database_name = "estimate-signing"
+database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+
+# --- R2 bucket for PDFs (create with: npx wrangler r2 bucket create estimate-pdfs) ---
+[[r2_buckets]]
+binding = "PDFS"
+bucket_name = "estimate-pdfs"
+
+# --- Non-secret vars (edit these) ---
+[vars]
+SENDER_EMAIL  = "EstiMate <sign@YOURDOMAIN.com>"
+SIGN_PAGE_URL = "https://YOURUSER.github.io/blue-tier-ai-automation-client-ops-kit-site/estimate-app/sign.html"
+ALLOW_ORIGIN  = "https://YOURUSER.github.io"
+
+# --- Secrets (DO NOT put here; set with wrangler secret put) ---
+#   npx wrangler secret put APP_TOKEN     # a long random string; also paste into the app's Settings
+#   npx wrangler secret put RESEND_KEY    # from resend.com

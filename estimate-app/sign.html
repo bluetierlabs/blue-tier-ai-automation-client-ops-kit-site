@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Review &amp; Sign</title>
+  <meta name="theme-color" content="#0b3d91">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* page-specific tweaks layered on the app's stylesheet */
+    #view { padding-bottom: 32px; }
+    .doc-frame { width: 100%; height: 60vh; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .consent { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 14px; }
+    .consent input { width: auto; margin-top: 3px; }
+    .sign-pad { width: 100%; height: 180px; background: #fff; border: 2px dashed var(--line);
+                border-radius: 12px; touch-action: none; display: block; }
+    .center-msg { text-align: center; padding: 40px 16px; }
+    .big-check { font-size: 3rem; }
+  </style>
+</head>
+<body>
+  <main id="view"><p class="muted center" style="padding:40px">Loading…</p></main>
+
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="sign.js" defer></script>
+</body>
+</html>

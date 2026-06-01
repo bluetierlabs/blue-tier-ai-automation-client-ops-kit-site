@@ -15,7 +15,9 @@
       address: "",
       taxRate: 0,          // default tax % applied to new documents
       currency: "USD",
-      notes: "Thanks for your business!"
+      notes: "Thanks for your business!",
+      signingUrl: "",      // base URL of the Cloudflare Worker signing backend
+      signingToken: ""     // access token the app sends to its own backend (stays in this browser)
     },
     clients: [],           // { id, name, email, phone, address }
     documents: [],         // see makeDocument()
@@ -40,6 +42,7 @@
       (merged.documents || []).forEach(d => {
         if (!Array.isArray(d.photos)) d.photos = [];
         if (typeof d.signature === "undefined") d.signature = null;
+        if (typeof d.esign === "undefined") d.esign = null;
       });
       return merged;
     } catch (e) {
@@ -104,7 +107,8 @@
       discount: 0,                  // flat amount off
       notes: state.business.notes || "",
       photos: [],                   // { id, dataUrl, w, h } (downscaled JPEG)
-      signature: null,              // { dataUrl, w, h, name, signedAt }
+      signature: null,              // { dataUrl, w, h, name, signedAt } (in-person)
+      esign: null,                  // remote signing: { documentId, status, signerEmail, sentAt, signedAt }
       status: "draft",              // estimate: draft|sent|accepted|declined
       createdAt: Date.now(),        // invoice:  draft|sent|paid
       paidAt: null,
