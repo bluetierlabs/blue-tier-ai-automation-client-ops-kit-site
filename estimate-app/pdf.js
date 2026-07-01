@@ -199,6 +199,8 @@
     file(doc) {
       return new File([buildPDF(doc).output("blob")], fileName(doc), { type: "application/pdf" });
     },
+    // raw base64 (no data: prefix) — used when POSTing the PDF to the signing proxy
+    base64(doc) { return buildPDF(doc).output("datauristring").split(",")[1]; },
     fileName
   };
 })(window);

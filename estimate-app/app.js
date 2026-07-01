@@ -188,6 +188,11 @@
         <div id="sigArea">${sigAreaHTML(doc.signature)}</div>
       </div>
 
+      <div class="card">
+        <div class="card-head"><h2>Email to client to sign</h2></div>
+        <div id="esignArea">${esignCardHTML(doc)}</div>
+      </div>
+
       <div class="card form">
         <label class="lbl">Status
           <select id="statusSel">
@@ -304,6 +309,106 @@
       Store.saveDocument(doc);
       docScreen(id);
     });
+
+    // --- Remote signing (BoldSign via the signing-service Worker) ---
+    const sendSign = $("#sendSign");
+    if (sendSign) sendSign.addEventListener("click", () => { collect(); sendForSignature(doc, id); });
+    const resendSign = $("#resendSign");
+    if (resendSign) resendSign.addEventListener("click", () => { doc.esign = null; collect(); sendForSignature(doc, id); });
+    const refreshSign = $("#refreshSign");
+    if (refreshSign) refreshSign.addEventListener("click", () => refreshSigning(doc, id));
+    const dlSigned = $("#dlSigned");
+    if (dlSigned) dlSigned.addEventListener("click", () => {
+      const base = signingBase();
+      if (!base) return;
+      const tok = encodeURIComponent(Store.getBusiness().signingToken || "");
+      // new tab can't set an auth header, so the token rides as a query param here
+      window.open(`${base}/download?documentId=${encodeURIComponent(doc.esign.documentId)}&token=${tok}`, "_blank");
+    });
+  }
+
+  /* ---------- remote-signing helpers ---------- */
+  function signingBase() {
+    return (Store.getBusiness().signingUrl || "").replace(/\/+$/, "");
+  }
+  function signingAuthHeaders(extra) {
+    const t = Store.getBusiness().signingToken || "";
+    return Object.assign({}, extra, t ? { "Authorization": "Bearer " + t } : {});
+  }
+
+  function esignCardHTML(doc) {
+    if (!signingBase()) {
+      return `<p class="muted sm">Set up email signing in <a href="#/settings">Settings</a> to send this to your client to sign on their own phone.</p>`;
+    }
+    const e = doc.esign;
+    if (!e) {
+      return `<p class="muted sm">Email this ${doc.type} to the client to review and sign on their phone — no app or account needed on their end.</p>
+        <button class="btn btn-accent block" id="sendSign" type="button">✉︎ Send for signature</button>`;
+    }
+    if (e.status === "completed") {
+      return `<p class="muted sm">✅ Signed remotely by <strong>${esc(e.signerEmail)}</strong>${e.signedAt ? " · " + esc(new Date(e.signedAt).toLocaleString()) : ""}</p>
+        <button class="btn btn-primary block" id="dlSigned" type="button">⬇︎ Download signed PDF</button>`;
+    }
+    const label = e.status === "declined" ? "Declined by client"
+      : e.status === "expired" ? "Request expired" : "Awaiting signature";
+    return `<p class="muted sm">Sent to <strong>${esc(e.signerEmail)}</strong> · ${esc(label)}<br>
+        <span class="sm">${esc(new Date(e.sentAt).toLocaleString())}</span></p>
+      <div class="grid2">
+        <button class="btn btn-ghost" id="refreshSign" type="button">↻ Refresh</button>
+        <button class="btn btn-ghost" id="resendSign" type="button">Resend</button>
+      </div>`;
+  }
+
+  async function sendForSignature(doc, id) {
+    const base = signingBase();
+    const client = Store.getClient(doc.clientId);
+    if (!base) return alert("Add your signing service URL in Settings first.");
+    if (!client || !client.email) return alert("This document needs a client with an email address first.");
+    const btn = $("#sendSign") || $("#resendSign");
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    try {
+      const res = await fetch(`${base}/send`, {
+        method: "POST",
+        headers: signingAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          title: `${doc.type === "invoice" ? "Invoice" : "Estimate"} #${doc.number}`,
+          signerName: client.name,
+          signerEmail: client.email,
+          pdfBase64: PDF.base64(doc)
+        })
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data.documentId) throw new Error("No document id returned");
+      doc.esign = { documentId: data.documentId, status: "sent", signerEmail: client.email, sentAt: Date.now(), signedAt: null };
+      Store.saveDocument(doc);
+      toast("Sent to " + client.email);
+    } catch (err) {
+      alert("Could not send for signature: " + err.message);
+    }
+    docScreen(id);
+  }
+
+  async function refreshSigning(doc, id) {
+    const base = signingBase();
+    if (!base || !doc.esign) return;
+    const btn = $("#refreshSign");
+    if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+    try {
+      const res = await fetch(`${base}/status?documentId=${encodeURIComponent(doc.esign.documentId)}`,
+        { headers: signingAuthHeaders() });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      doc.esign.status = data.status || doc.esign.status;
+      if (doc.esign.status === "completed") {
+        doc.esign.signedAt = doc.esign.signedAt || Date.now();
+        if (doc.type === "estimate") doc.status = "accepted";
+      }
+      Store.saveDocument(doc);
+    } catch (err) {
+      alert("Could not refresh status: " + err.message);
+    }
+    docScreen(id);
   }
 
   /* ---------- photos + signature helpers ---------- */
@@ -440,6 +545,10 @@
           <label class="lbl">Currency<select name="currency">${curOpts}</select></label>
         </div>
         ${textarea("notes", "Default notes", b.notes)}
+        <h2 style="margin-top:6px">Email signing (optional)</h2>
+        <p class="muted sm">From the deploy runbook: paste your signing backend's URL and access token. Both stay only in this browser. Leave blank to use in-person signing only.</p>
+        ${field("signingUrl", "Signing service URL", b.signingUrl, "text")}
+        ${field("signingToken", "Signing access token", b.signingToken, "text")}
         <button class="btn btn-primary block" type="submit">Save</button>
       </form>
       <div class="card form">
