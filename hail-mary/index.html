@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Hail Mary — A Walkthrough</title>
+<style>
+  :root{
+    --ink:#e8edf2; --dim:#9aa7b4; --accent:#ffd27d; --panel:rgba(10,16,22,.88);
+    --line:rgba(255,255,255,.14);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#000;color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .hud{position:fixed;z-index:5;user-select:none}
+  #topbar{top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;
+    pointer-events:none}
+  #loc{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+  #topbtns{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+  button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:8px 13px;font-size:13px;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  button.primary{background:#ffd27d;color:#1a1409;border-color:#ffd27d;font-weight:600}
+  #hint{bottom:86px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--ink);
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    display:none;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #climb{bottom:140px;left:50%;transform:translateX(-50%);display:none;gap:8px}
+  #spinCtl{bottom:20px;left:50%;transform:translateX(-50%);display:none}
+  #card{right:12px;bottom:12px;top:auto;width:340px;max-width:calc(100vw - 24px);
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+    display:none;backdrop-filter:blur(6px)}
+  #card h3{font-size:15px;color:var(--accent);margin-bottom:6px;padding-right:26px}
+  #card p{font-size:13.5px;line-height:1.55;color:var(--ink)}
+  #cardClose{position:absolute;top:6px;right:6px;padding:4px 9px;border:none;background:none;color:var(--dim)}
+  #joy{left:18px;bottom:18px;width:112px;height:112px;border-radius:50%;
+    border:1.5px solid var(--line);background:rgba(255,255,255,.04);display:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;
+    background:rgba(255,255,255,.16);border:1px solid var(--line);transform:translate(-50%,-50%)}
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 35%, #0a1420 0%, #04070c 70%);padding:20px}
+  .overlay .box{max-width:520px;text-align:center}
+  .overlay h1{font-size:clamp(26px,6vw,44px);letter-spacing:.22em;font-weight:300;margin-bottom:4px}
+  .overlay h1 b{font-weight:700;color:var(--accent)}
+  .overlay .sub{color:var(--dim);font-size:14px;margin-bottom:26px;letter-spacing:.06em}
+  .overlay .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+  .overlay .btns button{padding:12px 20px;font-size:15px}
+  .overlay .note{color:var(--dim);font-size:12.5px;line-height:1.6;max-width:420px;margin:0 auto}
+  .overlay .note b{color:var(--ink)}
+  #help{display:none;z-index:30;background:rgba(3,6,10,.92)}
+  #help .box{text-align:left;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px 24px}
+  #help h2{font-size:16px;color:var(--accent);margin-bottom:10px}
+  #help p{font-size:13.5px;line-height:1.7;color:var(--ink);margin-bottom:8px}
+  #help kbd{background:#1c2630;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
+  #fade{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;
+    transition:opacity .45s ease;z-index:15}
+  @media (max-width:640px){ #card{left:12px;width:auto} }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="topbar" class="hud">
+  <div id="loc">Tau Ceti</div>
+  <div id="topbtns">
+    <button id="btnMode">Go inside</button>
+    <button id="btnHelp">?</button>
+  </div>
+</div>
+
+<div id="hint" class="hud"></div>
+<div id="climb" class="hud">
+  <button id="climbUp">▲ Climb up</button>
+  <button id="climbDown">▼ Climb down</button>
+</div>
+<div id="spinCtl" class="hud"><button id="btnSpin" class="primary">Spin up centrifuge</button></div>
+
+<div id="card" class="hud">
+  <button id="cardClose">✕</button>
+  <h3 id="cardTitle"></h3>
+  <p id="cardBody"></p>
+</div>
+
+<div id="joy" class="hud"><div id="joyKnob"></div></div>
+
+<div id="intro" class="overlay">
+  <div class="box">
+    <h1>THE <b>HAIL&nbsp;MARY</b></h1>
+    <div class="sub">AN INTERACTIVE WALKTHROUGH · TAU CETI, 11.9 LY FROM EARTH</div>
+    <div class="btns">
+      <button id="startExt" class="primary">Approach from outside</button>
+      <button id="startInt">Wake up on board</button>
+    </div>
+    <div class="note">
+      A fan-made tour of Dr.&nbsp;Ryland Grace's ship from Andy Weir's <b>Project Hail Mary</b>.
+      Everything here is <b>spoiler-safe through Chapter&nbsp;15</b>.<br><br>
+      Look: drag · Move: <b>WASD</b> / left joystick · Inspect: tap the glowing markers or press <b>E</b>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="overlay">
+  <div class="box">
+    <h2>Controls</h2>
+    <p><b>Outside:</b> drag to orbit the ship, scroll or pinch to zoom. Tap the glowing markers to learn about each part. Try the centrifuge button.</p>
+    <p><b>Inside:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk (left joystick on touch), drag to look around. Stand near the central ladder to climb between decks.</p>
+    <p><b>Inspect:</b> walk up to a glowing marker and press <kbd>E</kbd>, or tap it directly.</p>
+    <p style="color:var(--dim)">No plot events beyond Chapter 15 are shown or described.</p>
+    <div class="btns" style="margin-top:14px"><button id="helpClose" class="primary">Back to the ship</button></div>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<script src="./three.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   THE HAIL MARY — a Three.js walkthrough
+   Fan visualization of the ship from Andy Weir's Project Hail Mary.
+   Spoiler-safe through Chapter 15.
+   ============================================================ */
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const clock = new THREE.Clock();
+const V3 = (x,y,z)=>new THREE.Vector3(x,y,z);
+
+/* ---------- state ---------- */
+let mode = 'intro';          // 'intro' | 'ext' | 'int'
+let deck = 0;                // current deck index when inside
+let centrifugeT = 0, centrifugeOn = false, spinAngle = 0;
+
+/* ============================================================
+   Canvas-texture helpers
+   ============================================================ */
+function makeTexture(w, h, draw){
+  const cv = document.createElement('canvas'); cv.width=w; cv.height=h;
+  draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function labelSprite(text, opts={}){
+  const pad=26, fs=opts.fs||46;
+  const cv=document.createElement('canvas');
+  const ctx=cv.getContext('2d');
+  ctx.font=`600 ${fs}px ui-sans-serif, system-ui`;
+  const w = Math.ceil(ctx.measureText(text).width)+pad*2, h=fs+pad*1.4;
+  cv.width=w; cv.height=h;
+  const c2=cv.getContext('2d');
+  c2.fillStyle=opts.bg||'rgba(8,14,20,.85)';
+  c2.strokeStyle='rgba(255,255,255,.25)';
+  roundRect(c2,2,2,w-4,h-4,12); c2.fill(); c2.stroke();
+  c2.font=`600 ${fs}px ui-sans-serif, system-ui`;
+  c2.fillStyle=opts.color||'#ffd27d';
+  c2.textAlign='center'; c2.textBaseline='middle';
+  c2.fillText(text,w/2,h/2+2);
+  const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  const s=opts.scale||1;
+  sp.scale.set(w/220*s, h/220*s, 1);
+  return sp;
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* console screens (canvas-drawn fake UIs) */
+function screenTexture(kind){
+  return makeTexture(256,160,(ctx,w,h)=>{
+    ctx.fillStyle='#060a0e'; ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(140,180,200,.35)'; ctx.strokeRect(3,3,w-6,h-6);
+    const G='#7dffb0', A='#ffd27d', R='#ff6d5a', B='#7dc9ff';
+    ctx.font='bold 15px ui-monospace, monospace'; ctx.fillStyle=A;
+    const title={drive:'SPIN DRIVE',fuel:'ASTROPHAGE',nav:'NAVIGATION',petrova:'PETROVASCOPE',
+      beetles:'BEETLES',life:'LIFE SUPPORT',sci:'LAB SYSTEMS',centri:'CENTRIFUGE'}[kind]||'SYSTEM';
+    ctx.fillText(title,12,24);
+    ctx.font='11px ui-monospace, monospace';
+    if(kind==='drive'){
+      ctx.fillStyle=G;
+      for(let r=0;r<4;r++)for(let c=0;c<9;c++){
+        const x=16+c*26,y=44+r*22;
+        ctx.beginPath();ctx.moveTo(x,y+10);ctx.lineTo(x+9,y-6);ctx.lineTo(x+18,y+10);ctx.closePath();
+        ctx.globalAlpha=.35+((r*9+c)%5)*.14;ctx.fill();
+      }
+      ctx.globalAlpha=1;ctx.fillStyle=G;ctx.fillText('ALL EMITTERS NOMINAL · THRUST 0.0 g',14,148);
+    }else if(kind==='fuel'){
+      ctx.fillStyle=G;ctx.font='bold 24px ui-monospace, monospace';
+      ctx.fillText('20 144 kg',14,58);
+      ctx.font='11px ui-monospace, monospace';
+      ctx.fillStyle='#aab6c2';ctx.fillText('REMAINING · SLURRY CIRCULATING',14,76);
+      ctx.fillStyle=R;ctx.fillText('TEMP  96.415 °C  (ALWAYS)',14,96);
+      ctx.strokeStyle=G;ctx.strokeRect(14,110,228,18);
+      ctx.fillStyle=G;ctx.globalAlpha=.7;ctx.fillRect(14,110,228*.22,18);ctx.globalAlpha=1;
+      ctx.fillStyle='#aab6c2';ctx.fillText('TANKS 1–9  SEALED',14,146);
+    }else if(kind==='nav'){
+      ctx.strokeStyle='rgba(125,201,255,.5)';
+      ctx.beginPath();ctx.arc(128,92,52,0,7);ctx.stroke();
+      ctx.beginPath();ctx.arc(128,92,30,0,7);ctx.stroke();
+      ctx.fillStyle=A;ctx.beginPath();ctx.arc(128,92,7,0,7);ctx.fill();
+      ctx.fillStyle=B;ctx.beginPath();ctx.arc(180,92,4,0,7);ctx.fill();
+      ctx.fillText('ADRIAN',158,78);
+      ctx.fillStyle=A;ctx.fillText('TAU CETI',96,120);
+      ctx.fillStyle='#aab6c2';ctx.fillText('Δv BUDGET OK',14,40);
+    }else if(kind==='petrova'){
+      ctx.fillStyle='#000';ctx.fillRect(6,30,244,118);
+      ctx.strokeStyle=R;ctx.globalAlpha=.85;
+      for(let i=0;i<3;i++){
+        ctx.beginPath();ctx.moveTo(20,140-i*8);
+        ctx.bezierCurveTo(80,60-i*10,160,120-i*14,240,44-i*6);ctx.stroke();
+      }
+      ctx.globalAlpha=1;ctx.fillStyle=R;
+      ctx.fillText('λ 25.984 µm · IR BAND',14,44);
+    }else if(kind==='beetles'){
+      const names=['JOHN','PAUL','GEORGE','RINGO'];ctx.fillStyle=G;
+      names.forEach((n,i)=>{
+        const x=14+(i%2)*122,y=42+((i/2)|0)*52;
+        ctx.strokeStyle='rgba(125,255,176,.5)';ctx.strokeRect(x,y,110,40);
+        ctx.fillText(n,x+10,y+17);ctx.fillStyle='#aab6c2';ctx.fillText('STANDBY · DOCKED',x+10,y+32);ctx.fillStyle=G;
+      });
+    }else if(kind==='life'){
+      const rows=[['O2  21.2 %',.72,G],['CO2  0.04 %',.08,G],['H2O  RECYC',.61,B],['CABIN 20.5 °C',.55,A]];
+      rows.forEach((r,i)=>{
+        const y=44+i*26;ctx.fillStyle=r[2];ctx.fillText(r[0],14,y);
+        ctx.strokeStyle='rgba(255,255,255,.25)';ctx.strokeRect(120,y-10,120,12);
+        ctx.globalAlpha=.7;ctx.fillRect(120,y-10,120*r[1],12);ctx.globalAlpha=1;
+      });
+    }else if(kind==='sci'){
+      ctx.strokeStyle=G;ctx.beginPath();
+      for(let x=0;x<232;x++){const y=96+Math.sin(x*.12)*22*Math.sin(x*.021);x?ctx.lineTo(14+x,y):ctx.moveTo(14,y);}
+      ctx.stroke();ctx.fillStyle='#aab6c2';ctx.fillText('SPECTROMETER IDLE',14,44);
+    }else if(kind==='centri'){
+      ctx.strokeStyle=A;ctx.beginPath();ctx.arc(128,96,40,0,7);ctx.stroke();
+      ctx.fillStyle=A;ctx.fillRect(124,52,8,8);ctx.fillRect(124,132,8,8);
+      ctx.fillStyle='#aab6c2';ctx.fillText('CABLE SPOOLS: LOCKED',14,40);
+      ctx.fillStyle=G;ctx.fillText('MODE: THRUST-GRAVITY',60,150);
+    }
+  });
+}
+
+/* ============================================================
+   Materials
+   ============================================================ */
+/* procedural wall paneling + floor texture for interior depth */
+const wallTex = makeTexture(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#aeb7c0'; ctx.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=128){
+    for(let x=0;x<w;x+=128){
+      ctx.fillStyle = ((x+y)/128)%2 ? '#a7b0ba' : '#b2bbc4';
+      ctx.fillRect(x+3,y+3,122,122);
+      ctx.strokeStyle='rgba(60,70,82,.55)'; ctx.lineWidth=2;
+      ctx.strokeRect(x+3,y+3,122,122);
+      ctx.fillStyle='rgba(60,70,82,.5)';
+      ctx.beginPath();ctx.arc(x+14,y+14,3,0,7);ctx.arc(x+114,y+114,3,0,7);ctx.fill();
+    }
+  }
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping; wallTex.repeat.set(6,1);
+const floorTex = makeTexture(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#5b636c'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(255,255,255,.09)';
+  for(let y=16;y<h;y+=32)for(let x=16;x<w;x+=32){ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=3;
+  for(let k=0;k<w;k+=128){ctx.beginPath();ctx.moveTo(k,0);ctx.lineTo(k,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,k);ctx.lineTo(w,k);ctx.stroke();}
+});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping; floorTex.repeat.set(2,2);
+const M = {
+  hull:  new THREE.MeshStandardMaterial({color:0xd9dde2, roughness:.55, metalness:.25}),
+  hullDark: new THREE.MeshStandardMaterial({color:0x8f97a1, roughness:.6, metalness:.35}),
+  tank:  new THREE.MeshStandardMaterial({color:0xb9c1ca, roughness:.4, metalness:.55}),
+  drive: new THREE.MeshStandardMaterial({color:0x2a2126, roughness:.8, emissive:0x33060a, emissiveIntensity:1}),
+  driveGlow: new THREE.MeshBasicMaterial({color:0xff2a1a}),
+  wall:  new THREE.MeshStandardMaterial({map:wallTex, roughness:.9, side:THREE.BackSide}),
+  rib:   new THREE.MeshStandardMaterial({color:0x848f9a, roughness:.7}),
+  floor: new THREE.MeshStandardMaterial({map:floorTex, roughness:.95}),
+  ceil:  new THREE.MeshStandardMaterial({color:0x9aa3ad, roughness:.9, side:THREE.DoubleSide}),
+  metal: new THREE.MeshStandardMaterial({color:0x9aa2ab, roughness:.5, metalness:.2}),
+  darkMetal: new THREE.MeshStandardMaterial({color:0x4a525a, roughness:.55, metalness:.25}),
+  white: new THREE.MeshStandardMaterial({color:0xe8ecef, roughness:.7}),
+  bench: new THREE.MeshStandardMaterial({color:0xdde3e8, roughness:.6}),
+  chairA:new THREE.MeshStandardMaterial({color:0x2e5d8a, roughness:.8}),
+  bedA:  new THREE.MeshStandardMaterial({color:0x39678f, roughness:.9}),
+  bedB:  new THREE.MeshStandardMaterial({color:0x8a5f39, roughness:.9}),
+  bedC:  new THREE.MeshStandardMaterial({color:0x5c8a55, roughness:.9}),
+  pillow:new THREE.MeshStandardMaterial({color:0xf0f2f4, roughness:.95}),
+  glass: new THREE.MeshStandardMaterial({color:0x9fd8ff, roughness:.1, metalness:.1, transparent:true, opacity:.28}),
+  window:new THREE.MeshBasicMaterial({color:0x0a1626}),
+  sample:new THREE.MeshStandardMaterial({color:0x111114, roughness:.3, emissive:0xff2211, emissiveIntensity:.9}),
+  suit:  new THREE.MeshStandardMaterial({color:0xf2f4f6, roughness:.8}),
+  cable: new THREE.MeshStandardMaterial({color:0x99a2ab, roughness:.4, metalness:.7}),
+};
+
+function box(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);}
+function cyl(r1,r2,h,mat,seg=24){return new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat);}
+function sph(r,mat,w=20,h=14){return new THREE.Mesh(new THREE.SphereGeometry(r,w,h),mat);}
+
+/* ============================================================
+   Hotspots
+   ============================================================ */
+const hotspots = [];   // {sprite, pos(world for ext / deck-local world), scope:'ext'|deckIdx, title, body, meshes:[]}
+const dotTex = makeTexture(64,64,(ctx)=>{
+  const g=ctx.createRadialGradient(32,32,2,32,32,30);
+  g.addColorStop(0,'rgba(255,220,140,1)');g.addColorStop(.4,'rgba(255,190,80,.85)');
+  g.addColorStop(1,'rgba(255,190,80,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+});
+function addHotspot(parent, pos, scope, title, body, scale=1){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,transparent:true,depthWrite:false,depthTest:false}));
+  sp.scale.set(.2*scale,.2*scale,1);
+  sp.position.copy(pos);
+  sp.renderOrder=10;
+  parent.add(sp);
+  const h={sprite:sp,scope,title,body,meshes:[sp]};
+  hotspots.push(h);
+  return h;
+}
+
+/* ============================================================
+   EXTERIOR SCENE
+   ============================================================ */
+const extScene = new THREE.Scene();
+extScene.background = new THREE.Color(0x000104);
+const extCam = new THREE.PerspectiveCamera(55, 2, .1, 8000);
+
+{ // starfield
+  const n=2600, pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const v=V3(0,0,0).randomDirection().multiplyScalar(2600+Math.random()*800);
+    pos.set([v.x,v.y,v.z],i*3);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  extScene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfd8e6,size:2.2,sizeAttenuation:false})));
+}
+
+/* Tau Ceti */
+const sunDir = V3(.55,.28,-.79).normalize();
+{
+  const sunPos = sunDir.clone().multiplyScalar(1900);
+  const sun = sph(46,new THREE.MeshBasicMaterial({color:0xfff2d5}));
+  sun.position.copy(sunPos); extScene.add(sun);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:makeTexture(256,256,(ctx)=>{
+      const g=ctx.createRadialGradient(128,128,10,128,128,128);
+      g.addColorStop(0,'rgba(255,240,205,.95)');g.addColorStop(.25,'rgba(255,220,160,.4)');
+      g.addColorStop(1,'rgba(255,210,140,0)');ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+    }),transparent:true,depthWrite:false}));
+  glow.scale.set(560,560,1); glow.position.copy(sunPos); extScene.add(glow);
+  const dl=new THREE.DirectionalLight(0xfff0d8, 3.2); dl.position.copy(sunDir.clone().multiplyScalar(100));
+  extScene.add(dl);
+  extScene.add(new THREE.AmbientLight(0x223244, 2.2));
+  const fill=new THREE.DirectionalLight(0x334455,.9); fill.position.set(-40,-20,60); extScene.add(fill);
+}
+
+/* Adrian (planet) */
+{
+  const p = sph(60, new THREE.MeshStandardMaterial({color:0xc9856a, roughness:1,
+    emissive:0x6b3822, emissiveIntensity:.55}), 32, 24);
+  p.position.set(-950, 120, -1500); extScene.add(p);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:makeTexture(128,128,(ctx)=>{
+    const g=ctx.createRadialGradient(64,64,30,64,64,64);
+    g.addColorStop(0,'rgba(255,80,50,0)');g.addColorStop(.72,'rgba(255,80,50,.28)');g.addColorStop(1,'rgba(255,80,50,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);}),transparent:true,depthWrite:false}));
+  halo.scale.set(190,190,1); halo.position.copy(p.position); extScene.add(halo);
+  addHotspot(extScene, p.position.clone().add(V3(0,90,0)), 'ext', 'Adrian',
+    'A hot, deep-atmosphere planet orbiting Tau Ceti — with a Petrova line of its own arcing away from it. If Astrophage breeds here the way it breeds at other stars, this planet is where the answers are.', 42);
+}
+
+/* Blip-A (kept vague; the reader is past its introduction by ch. 15) */
+{
+  const g=new THREE.Group();
+  const body=cyl(2.2,3.6,26,M.darkMetal,8); body.rotation.x=Math.PI/2; g.add(body);
+  const nose=cyl(.4,2.2,7,M.darkMetal,8); nose.rotation.x=Math.PI/2; nose.position.z=16.5; g.add(nose);
+  for(let i=0;i<3;i++){
+    const fin=box(.5,7,9,M.darkMetal);
+    fin.position.z=-10; fin.rotation.z=i*Math.PI*2/3; g.add(fin);
+  }
+  g.position.set(150,26,-90); g.rotation.y=.7;
+  extScene.add(g);
+  addHotspot(extScene, g.position.clone().add(V3(0,9,0)), 'ext', 'The Blip-A',
+    'Another ship, parked in the neighborhood. It is definitely not from Earth, and its hull laughs at everything Grace knows about materials science. If you\'ve made it to Chapter 15, you\'ve already met the engineer who lives aboard. Question?', 42);
+}
+
+/* ---------- the Hail Mary ---------- */
+const shipRoot = new THREE.Group(); extScene.add(shipRoot);
+const spinGroup = new THREE.Group(); shipRoot.add(spinGroup);
+const crewPivot = new THREE.Group(); crewPivot.position.z = 11; spinGroup.add(crewPivot);
+const crewGroup = new THREE.Group(); crewGroup.position.z = -11; crewPivot.add(crewGroup); // meshes in ship coords
+const aftGroup  = new THREE.Group(); spinGroup.add(aftGroup);
+
+{
+  /* crew compartment: cylinder z 7.5..13.5 + nose dome */
+  const cc = cyl(2.3,2.3,6,M.hull,40); cc.rotation.x=Math.PI/2; cc.position.z=10.5; crewGroup.add(cc);
+  const nose = sph(2.3,M.hull,40,24); nose.scale.z=1.15; nose.position.z=13.5; crewGroup.add(nose);
+  /* hull ring details */
+  [8.1,10.2,12.6].forEach(z=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.31,.045,10,60),M.hullDark);
+    ring.position.z=z; crewGroup.add(ring);
+  });
+  /* windows */
+  [[0.9,11.5],[-0.9,11.5],[0,9.3]].forEach(([off,z],i)=>{
+    const wdw=cyl(.24,.24,.1,M.window,18);
+    const ang= i===2 ? Math.PI/2 : (off>0? .35 : -.35);
+    wdw.position.set(Math.sin(ang)*2.3, Math.cos(ang)*2.3, z);
+    wdw.rotation.z=-ang; crewGroup.add(wdw);
+  });
+  /* HAIL MARY name strip */
+  const nameTex = makeTexture(1024,192,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    ctx.font='bold 118px ui-sans-serif, system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#22303c';
+    ctx.fillText('HAIL MARY', w/2, h/2);
+    ctx.strokeStyle='#b03030';ctx.lineWidth=8;
+    ctx.beginPath();ctx.moveTo(60,166);ctx.lineTo(w-60,166);ctx.stroke();
+  });
+  const nameMat=new THREE.MeshBasicMaterial({map:nameTex,transparent:true,side:THREE.DoubleSide});
+  const strip=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.0),nameMat);
+  strip.rotation.y=Math.PI/2;                 // faces +x, text runs along z
+  strip.position.set(2.37,0,10.4);
+  const strip2=strip.clone();
+  strip2.rotation.y=-Math.PI/2; strip2.position.x=-2.37;
+  crewGroup.add(strip,strip2);
+
+  /* beetles */
+  const beetleNames=['JOHN','PAUL','GEORGE','RINGO'];
+  for(let i=0;i<4;i++){
+    const b=new THREE.Group();
+    const body=box(.5,.42,.9,M.tank); b.add(body);
+    const noseB=cyl(.02,.24,.4,M.hullDark,10); noseB.rotation.x=Math.PI/2; noseB.position.z=.62; b.add(noseB);
+    const dr=cyl(.16,.22,.22,M.drive,10); dr.rotation.x=Math.PI/2; dr.position.z=-.55; b.add(dr);
+    const a=Math.PI/4+i*Math.PI/2;
+    b.position.set(Math.cos(a)*2.62, Math.sin(a)*2.62, 8.6);
+    b.rotation.z=a-Math.PI/2;
+    crewGroup.add(b);
+    const tag=labelSprite(beetleNames[i],{fs:40,scale:.55});
+    tag.position.set(Math.cos(a)*3.35, Math.sin(a)*3.35, 8.6);
+    crewGroup.add(tag);
+  }
+  addHotspot(crewGroup, V3(2.6,2.6,8.6).multiplyScalar(1), 'ext', 'The Beetles',
+    'John, Paul, George, and Ringo: four tiny unmanned ships clamped to the hull, each with its own little spin drive and a sturdy data drive. Whatever the crew learns at Tau Ceti gets copied to all four, and they race the findings home to Earth — because the Hail Mary\'s fuel budget was always a one-way calculation.', 2.4);
+  addHotspot(crewGroup, V3(0,2.5,11.8), 'ext', 'Crew compartment',
+    'Three stacked decks behind that hull: the control room in the nose, the lab beneath it, and the dormitory at the bottom. During thrust, "down" is toward the engines. It was built for a crew of three — and as of Chapter 1, it\'s home to a crew of one.', 2.4);
+
+  /* aft: connector, fuel tanks, drives */
+  const conn=cyl(1.15,1.5,2.5,M.hullDark,24); conn.rotation.x=Math.PI/2; conn.position.z=6.25; aftGroup.add(conn);
+  const core=cyl(2.05,2.05,10,M.hull,36); core.rotation.x=Math.PI/2; core.position.z=0; aftGroup.add(core);
+  for(let i=0;i<9;i++){
+    const a=i*Math.PI*2/9;
+    const t=new THREE.Group();
+    const tb=cyl(.62,.62,8.6,M.tank,18); tb.rotation.x=Math.PI/2; t.add(tb);
+    const c1=sph(.62,M.tank,16,10); c1.position.z=4.3; t.add(c1);
+    const c2=c1.clone(); c2.position.z=-4.3; t.add(c2);
+    t.position.set(Math.cos(a)*2.55, Math.sin(a)*2.55, 0);
+    aftGroup.add(t);
+  }
+  addHotspot(aftGroup, V3(0,3.4,1), 'ext', 'Fuel: two million kilograms of Astrophage',
+    'The tanks and the space between hull layers hold roughly 2,000,000 kg of living Astrophage — kept warm, wet, and fed. It\'s fuel, but it moonlights as radiation shielding: a coating of the little monsters soaks up anything the interstellar medium throws at the crew.', 2.6);
+
+  const skirt=cyl(3.1,2.05,2.6,M.hullDark,36); skirt.rotation.x=-Math.PI/2; skirt.position.z=-5.9; aftGroup.add(skirt);
+  const plateBase=cyl(3.1,3.1,.7,M.darkMetal,36); plateBase.rotation.x=Math.PI/2; plateBase.position.z=-7.5; aftGroup.add(plateBase);
+  for(let i=0;i<3;i++){
+    const a=Math.PI/2+i*Math.PI*2/3;
+    const d=cyl(1.15,1.35,.5,M.drive,26); d.rotation.x=Math.PI/2;
+    d.position.set(Math.cos(a)*1.7,Math.sin(a)*1.7,-8);
+    aftGroup.add(d);
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(1.05,26),M.driveGlow);
+    glow.position.set(Math.cos(a)*1.7,Math.sin(a)*1.7,-8.27);
+    glow.rotation.y=Math.PI;
+    aftGroup.add(glow);
+  }
+  const dLight=new THREE.PointLight(0xff3018, 60, 30, 2); dLight.position.set(0,0,-11); aftGroup.add(dLight);
+  addHotspot(aftGroup, V3(0,2.4,-7.6), 'ext', 'Spin drives',
+    'Astrophage stores absurd amounts of energy as mass and gives it back as infrared light at the Petrova wavelength — 25.984 microns. Aim a few trillion microscopic emitters backward and you have a photon drive that can push a ship to a healthy fraction of the speed of light. (The red glow is artistic license: the real emission is invisible IR.)', 2.6);
+  addHotspot(aftGroup, V3(-2.2,-2.2,5.5), 'ext', 'Centrifuge cable spools',
+    'Coasting means zero-g, and years of zero-g are bad for humans. So the Hail Mary cheats: the crew compartment separates, plays out over a hundred meters of cable, flips itself around, and the two halves spin end-over-end. Result: comfortable centrifugal "gravity" in the cabin. Press "Spin up centrifuge" to watch.', 2.4);
+
+  /* centrifuge cable anchors */
+  window.__cableAnchors = {a:[],b:[]};
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3+Math.PI/6;
+    const anch=new THREE.Object3D(); anch.position.set(Math.cos(a)*1.1,Math.sin(a)*1.1,7.4);
+    aftGroup.add(anch); window.__cableAnchors.a.push(anch);
+    const anch2=new THREE.Object3D(); anch2.position.set(Math.cos(a)*1.6,Math.sin(a)*1.6,7.6);
+    crewGroup.add(anch2); window.__cableAnchors.b.push(anch2);
+  }
+}
+const cables=[];
+for(let i=0;i<3;i++){
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,6),M.cable);
+  c.visible=false; extScene.add(c); cables.push(c);
+}
+
+/* exterior orbit camera state */
+const orbit={theta:.85, phi:1.25, dist:46, target:V3(0,0,2)};
+
+/* ============================================================
+   INTERIOR SCENE
+   ============================================================ */
+const intScene = new THREE.Scene();
+intScene.background = new THREE.Color(0x02040a);
+const intCam = new THREE.PerspectiveCamera(70, 2, .05, 60);
+
+const DECKS=[
+  {name:'Dormitory',    y:0,   r:2.3,  h:2.55},
+  {name:'Laboratory',   y:3.1, r:2.3,  h:2.55},
+  {name:'Control Room', y:6.2, r:1.95, h:2.15},
+];
+const colliders=[[],[],[]];   // per-deck [{x,z,r}]
+function collide(d,x,z,r){colliders[d].push({x,z,r});}
+
+intScene.add(new THREE.AmbientLight(0x8fa2b5,.28));
+intScene.add(new THREE.HemisphereLight(0xe8eef4,0x2c3238,.5));
+DECKS.forEach((d,i)=>{
+  const l=new THREE.PointLight(0xfff2e0, 7, 9, 1.9);
+  l.position.set(0,d.y+d.h-.55,0); intScene.add(l);
+  const l2=new THREE.PointLight(0xcfe4ff, 2.5, 6, 1.9);
+  l2.position.set(-d.r*.55, d.y+d.h-.4, d.r*.55); intScene.add(l2);
+});
+
+/* structure */
+DECKS.forEach((d,i)=>{
+  const g=new THREE.Group(); g.position.y=d.y; intScene.add(g);
+  d.group=g;
+  // wall
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(d.r,d.r,d.h,48,1,true),M.wall);
+  wall.position.y=d.h/2; g.add(wall);
+  // ribs
+  for(let k=0;k<10;k++){
+    const a=k*Math.PI*2/10+.31;
+    const rib=box(.09,d.h,.09,M.rib);
+    rib.position.set(Math.cos(a)*(d.r-.05), d.h/2, Math.sin(a)*(d.r-.05));
+    g.add(rib);
+  }
+  // floor (ring w/ hatch for upper decks, disc for bottom)
+  const floor = i===0
+    ? new THREE.Mesh(new THREE.CircleGeometry(d.r,48),M.floor)
+    : new THREE.Mesh(new THREE.RingGeometry(.55,d.r,48),M.floor);
+  floor.rotation.x=-Math.PI/2; g.add(floor);
+  // ceiling
+  if(i===2){
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(d.r,32,16,0,Math.PI*2,0,Math.PI/2),
+      new THREE.MeshStandardMaterial({color:0xbfc7cf,roughness:.9,side:THREE.BackSide}));
+    dome.scale.y=.72; dome.position.y=d.h-.4; g.add(dome);
+    // overhead porthole at the nose apex
+    const pw=new THREE.Mesh(new THREE.CircleGeometry(.34,28),M.window);
+    pw.rotation.x=Math.PI/2; pw.position.y=d.h+.9; g.add(pw);
+    const pwRim=new THREE.Mesh(new THREE.TorusGeometry(.35,.04,8,28),M.metal);
+    pwRim.rotation.x=Math.PI/2; pwRim.position.y=d.h+.9; g.add(pwRim);
+  }else{
+    const ceil=new THREE.Mesh(new THREE.RingGeometry(.55,d.r,48),M.ceil);
+    ceil.rotation.x=Math.PI/2; ceil.position.y=d.h; g.add(ceil);
+    // hatch tube up to next deck
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,DECKS[i+1].y-d.y-d.h,20,1,true),
+      new THREE.MeshStandardMaterial({color:0xa8b0b8,roughness:.8,side:THREE.DoubleSide}));
+    tube.position.y=d.h+(DECKS[i+1].y-d.y-d.h)/2; g.add(tube);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.56,.05,8,28),M.metal);
+    rim.rotation.x=Math.PI/2; rim.position.y=d.h; g.add(rim);
+  }
+  collide(i,0,0,.62); // ladder / hatch column
+});
+
+/* ladder */
+{
+  const lg=new THREE.Group(); intScene.add(lg);
+  const H=DECKS[2].y+1.2;
+  [-.22,.22].forEach(x=>{
+    const rail=cyl(.028,.028,H,M.metal,10);
+    rail.position.set(x,H/2,.5); lg.add(rail);
+  });
+  for(let y=.25;y<H;y+=.32){
+    const rung=box(.44,.035,.035,M.metal);
+    rung.position.set(0,y,.5); lg.add(rung);
+  }
+}
+
+/* --- helper to add furniture + hotspot --- */
+function deckLabel(deckIdx, text, x,y,z, scale=.8){
+  const sp=labelSprite(text,{fs:38,scale});
+  sp.position.set(x,y,z); DECKS[deckIdx].group.add(sp); return sp;
+}
+
+/* ============ DECK 0 — DORMITORY ============ */
+{
+  const d=DECKS[0], g=d.group;
+  const bunks=[
+    {a:Math.PI/2+.35,  mat:M.bedA, name:'GRACE'},
+    {a:Math.PI/2+2.44, mat:M.bedB, name:'YÁO'},
+    {a:Math.PI/2-1.74, mat:M.bedC, name:'ILYUKHINA'},
+  ];
+  bunks.forEach(b=>{
+    const grp=new THREE.Group();
+    const frame=box(.85,.32,1.95,M.metal); frame.position.y=.3; grp.add(frame);
+    const mat=box(.8,.14,1.9,M.white); mat.position.y=.5; grp.add(mat);
+    const blanket=box(.82,.06,1.15,b.mat); blanket.position.set(0,.58,.35); grp.add(blanket);
+    const pil=box(.5,.09,.32,M.pillow); pil.position.set(0,.59,-.72); grp.add(pil);
+    // straps (zero-g sleeping)
+    [-.35,.25].forEach(z=>{const s=box(.86,.02,.06,M.darkMetal);s.position.set(0,.6,z);grp.add(s);});
+    const dist=1.42;
+    grp.position.set(Math.cos(b.a)*dist,0,Math.sin(b.a)*dist);
+    grp.rotation.y=-b.a+Math.PI/2;
+    g.add(grp);
+    const tag=labelSprite(b.name,{fs:34,scale:.5});
+    tag.position.set(Math.cos(b.a)*1.9,1.35,Math.sin(b.a)*1.9); g.add(tag);
+    collide(0,Math.cos(b.a)*dist,Math.sin(b.a)*dist,.85);
+  });
+  addHotspot(g, V3(Math.cos(Math.PI/2+.35)*1.4,1.0,Math.sin(Math.PI/2+.35)*1.4), 0,
+    'Three bunks, one survivor',
+    'Chapter 1: a man wakes up here with no name he can remember, two crewmates who didn\'t survive the long induced coma, and a computer that will not stop asking "What\'s two plus two?" Commander Yáo and Engineer Ilyukhina got the crew this far. From here on, it\'s all Ryland Grace.');
+
+  // ceiling robot arms
+  const armBase=cyl(.28,.34,.18,M.darkMetal,20); armBase.position.set(.4,d.h-.09,-.3); g.add(armBase);
+  function armSeg(len){const s=cyl(.05,.06,len,M.metal,10);s.geometry.translate(0,-len/2,0);return s;}
+  const a1=armSeg(.7); a1.position.set(.4,d.h-.15,-.3); a1.rotation.z=.7; g.add(a1);
+  const a2=armSeg(.6); a2.position.set(.4+Math.sin(.7)*.7, d.h-.15-Math.cos(.7)*.7, -.3); a2.rotation.z=1.6; g.add(a2);
+  const claw=sph(.07,M.darkMetal,10,8); claw.position.set(a2.position.x+Math.sin(1.6)*.6, a2.position.y-Math.cos(1.6)*.6, -.3); g.add(claw);
+  const armBase2=armBase.clone(); armBase2.position.set(-.5,d.h-.09,.4); g.add(armBase2);
+  const a3=armSeg(.8); a3.position.set(-.5,d.h-.15,.4); a3.rotation.z=-.9; a3.rotation.x=.3; g.add(a3);
+  addHotspot(g, V3(.55,d.h-.5,-.3), 0, 'The arms',
+    'Ceiling-mounted robot arms with a full medical suite and zero bedside manner. They fed the crew, medicated the crew, and kept the crew alive through years of coma — and they\'re the first thing Grace fights with when he wakes up. The computer won\'t unlock the good stuff until he can say his own name.');
+
+  // food lockers
+  for(let k=0;k<3;k++){
+    const a=-.6+k*.5;
+    const lk=box(.55,.7,.3,M.bench);
+    lk.position.set(Math.cos(a)*2.05,.45,Math.sin(a)*2.05);
+    lk.rotation.y=-a+Math.PI/2; g.add(lk);
+    const h1=box(.2,.03,.03,M.darkMetal); h1.position.set(Math.cos(a)*1.86,.55,Math.sin(a)*1.86); h1.rotation.y=-a+Math.PI/2; g.add(h1);
+  }
+  collide(0, Math.cos(-.1)*2.0, Math.sin(-.1)*2.0, .95);
+  addHotspot(g, V3(Math.cos(-.1)*1.8,1.0,Math.sin(-.1)*1.8), 0, 'Food stores',
+    'Coma patients get "coma slurry" — nutrient sludge down a tube. Conscious astronauts get vacuum-packed real meals, and the day Grace discovers the stores include actual burritos is a better day than most of the ones before it.');
+
+  // floor storage hatch
+  const hatch=box(.72,.03,.72,M.metal); hatch.position.set(-1.2,.02,-1.05); g.add(hatch);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.09,.02,8,20),M.darkMetal);
+  handle.rotation.x=Math.PI/2; handle.position.set(-1.2,.05,-1.05); g.add(handle);
+  addHotspot(g, V3(-1.2,.5,-1.05), 0, 'Storage below',
+    'Panels in the dormitory floor lift out to reveal the storage hold: tools, spare parts, science supplies, spacesuit consumables, and enough duct tape to make any engineer feel at home. Grace spends a lot of time head-down in here taking inventory of a mission he can\'t remember signing up for.');
+
+  // toilet cubby
+  const tb=box(.7,1.5,.55,M.bench); tb.position.set(1.85,.75,.95); tb.rotation.y=-.48; g.add(tb);
+  const seat=cyl(.17,.17,.35,M.white,16); seat.position.set(1.62,.35,.83); g.add(seat);
+  collide(0,1.8,.95,.75);
+  deckLabel(0,'WC',1.62,1.7,.85,.35);
+}
+
+/* ============ DECK 1 — LABORATORY ============ */
+{
+  const d=DECKS[1], g=d.group;
+
+  // main lab table (off-center, ladder occupies middle)
+  const tbl=new THREE.Group();
+  const top=box(1.7,.06,.95,M.bench); top.position.y=.92; tbl.add(top);
+  [[-.75,-.38],[.75,-.38],[-.75,.38],[.75,.38]].forEach(([x,z])=>{
+    const leg=box(.07,.9,.07,M.metal); leg.position.set(x,.45,z); tbl.add(leg);
+  });
+  // microscope
+  const mBase=box(.28,.05,.34,M.darkMetal); mBase.position.set(-.4,.98,0); tbl.add(mBase);
+  const mArm=cyl(.04,.04,.42,M.darkMetal,10); mArm.position.set(-.32,1.18,-.08); mArm.rotation.x=.25; tbl.add(mArm);
+  const mTube=cyl(.05,.07,.3,M.metal,12); mTube.position.set(-.4,1.3,0); mTube.rotation.x=.5; tbl.add(mTube);
+  const stage=box(.2,.02,.2,M.metal); stage.position.set(-.4,1.08,0); tbl.add(stage);
+  // sample slides w/ glowing astrophage
+  for(let k=0;k<3;k++){
+    const sl=box(.16,.015,.07,M.glass); sl.position.set(.25+k*.2,.965,.25); tbl.add(sl);
+    const spot=sph(.012,M.sample,8,6); spot.position.set(.25+k*.2,.98,.25); tbl.add(spot);
+  }
+  tbl.position.set(0,0,-1.15); g.add(tbl);
+  collide(1,0,-1.15,1.05);
+  addHotspot(g, V3(-.4,1.5,-1.15), 1, 'The microscope',
+    'The best instruments several billion dollars could buy, bolted to a lab table. This is where Grace first watches a living Astrophage cell up close — a tiny black speck that eats starlight, stores the energy as mass, and navigates by sensing infrared. He is, he slowly realizes, Earth\'s foremost (and only) astrobiologist on site.');
+  addHotspot(g, V3(.45,1.35,-.9), 1, 'Astrophage samples',
+    'Sealed slides holding specks of Astrophage. Every one of them sits at exactly 96.415 °C — always. Heat them, chill them, ignore them: they hold their "critical temperature" like a thermostat with a grudge, dumping or absorbing energy until they get their way. That single fact powers the entire ship.');
+
+  // wall benches with equipment
+  const benchAngles=[0, Math.PI*0.5, Math.PI, Math.PI*1.42];
+  benchAngles.forEach((a,bi)=>{
+    const w=1.5;
+    const bench=box(w,.08,.6,M.bench);
+    bench.position.set(Math.cos(a)*1.85,.9,Math.sin(a)*1.85);
+    bench.rotation.y=-a+Math.PI/2; g.add(bench);
+    const skirtB=box(w,.85,.5,M.bench);
+    skirtB.position.set(Math.cos(a)*1.92,.44,Math.sin(a)*1.92);
+    skirtB.rotation.y=-a+Math.PI/2; g.add(skirtB);
+    collide(1,Math.cos(a)*1.9,Math.sin(a)*1.9,1.0);
+  });
+  // furnace
+  const furn=box(.55,.55,.5,M.darkMetal); furn.position.set(1.75,1.22,.35); furn.rotation.y=Math.PI/2-.18; g.add(furn);
+  const fDoor=cyl(.16,.16,.03,M.drive,18); fDoor.rotation.z=Math.PI/2; fDoor.position.set(1.47,1.22,.3); g.add(fDoor);
+  // spectrometer w/ screen
+  const spec=box(.7,.4,.45,M.metal); spec.position.set(-.35,1.12,1.9); g.add(spec);
+  const specScr=new THREE.Mesh(new THREE.PlaneGeometry(.5,.3),
+    new THREE.MeshBasicMaterial({map:screenTexture('sci')}));
+  specScr.position.set(-.35,1.2,1.66); specScr.rotation.y=Math.PI; specScr.rotation.x=-.15; g.add(specScr);
+  addHotspot(g, V3(-.35,1.6,1.75), 1, 'Spectrometer & friends',
+    'Spectrometer, gas chromatograph, X-ray gear, a furnace, a gene sequencer — the lab was stocked to answer one question: what is Astrophage and how do we kill what it\'s doing to our sun? Grace\'s working style: run the experiment, talk to himself, and let eighth-grade-science-teacher instincts do the rest.');
+
+  // glove box
+  const gb=new THREE.Group();
+  const gbBody=box(.8,.55,.5,M.metal); gbBody.position.y=1.2; gb.add(gbBody);
+  const gbGlass=new THREE.Mesh(new THREE.PlaneGeometry(.7,.4),M.glass);
+  gbGlass.position.set(0,1.22,.26); gb.add(gbGlass);
+  [-.2,.2].forEach(x=>{const port=cyl(.09,.09,.06,M.darkMetal,14);port.rotation.x=Math.PI/2;port.position.set(x,1.08,.28);gb.add(port);});
+  gb.position.set(-1.85,0,-.1); gb.rotation.y=Math.PI/2; g.add(gb);
+  addHotspot(g, V3(-1.65,1.6,-.1), 1, 'Vacuum glove box',
+    'A sealed chamber with glove ports for handling things you\'d rather not share air with. Astrophage shrugs at vacuum, acid, and everything else the lab can throw at it — which is exactly why you keep it behind glass while you figure out what it doesn\'t shrug at.');
+
+  // tall freezer
+  const fz=box(.6,1.8,.55,M.white); fz.position.set(1.5,.9,-1.35); fz.rotation.y=-.7; g.add(fz);
+  const fzh=box(.04,.5,.05,M.metal); fzh.position.set(1.28,1.0,-1.14); fzh.rotation.y=-.7; g.add(fzh);
+  collide(1,1.5,-1.35,.6);
+  deckLabel(1,'SAMPLE FREEZER',1.5,2.05,-1.35,.42);
+}
+
+/* ============ DECK 2 — CONTROL ROOM ============ */
+{
+  const d=DECKS[2], g=d.group;
+
+  // pilot seat facing the main console (console at -z side)
+  const seat=new THREE.Group();
+  const sBase=cyl(.09,.12,.4,M.darkMetal,12); sBase.position.y=.2; seat.add(sBase);
+  const sPan=box(.52,.09,.5,M.chairA); sPan.position.y=.46; seat.add(sPan);
+  const sBack=box(.52,.72,.09,M.chairA); sBack.position.set(0,.85,.25); sBack.rotation.x=.12; seat.add(sBack);
+  const sHead=box(.3,.2,.08,M.chairA); sHead.position.set(0,1.28,.3); seat.add(sHead);
+  [-.28,.28].forEach(x=>{const arm=box(.07,.06,.42,M.darkMetal);arm.position.set(x,.62,.02);seat.add(arm);});
+  seat.position.set(0,0,.85); seat.rotation.y=Math.PI;
+  g.add(seat);
+  collide(2,0,.85,.5);
+  addHotspot(g, V3(0,1.5,.85), 2, 'The pilot\'s seat',
+    'The command chair. Grace spends a good chunk of the early chapters strapped in here, learning what every screen does the scientific way: touching things and seeing what beeps. The ship\'s computer speaks all three crew languages and has strong opinions about safety interlocks.');
+
+  // console ring of screens
+  const screens=[
+    {kind:'nav',    a:-Math.PI/2,        title:null},
+    {kind:'drive',  a:-Math.PI/2-.62,    title:'Spin drive control'},
+    {kind:'fuel',   a:-Math.PI/2+.62,    title:'Astrophage fuel'},
+    {kind:'petrova',a:-Math.PI/2-1.24,   title:'Petrovascope'},
+    {kind:'beetles',a:-Math.PI/2+1.24,   title:'Beetle bay'},
+    {kind:'life',   a:Math.PI/2-.7,      title:null},
+    {kind:'centri', a:Math.PI/2+.7,      title:null},
+  ];
+  screens.forEach(s=>{
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(.62,.4),
+      new THREE.MeshBasicMaterial({map:screenTexture(s.kind)}));
+    const rr=d.r-.28;
+    scr.position.set(Math.cos(s.a)*rr,1.25,Math.sin(s.a)*rr);
+    scr.lookAt(0,1.1,0);
+    scr.rotateX(-.18);
+    g.add(scr);
+    const shelf=box(.68,.05,.3,M.metal);
+    shelf.position.set(Math.cos(s.a)*(rr-.02),.98,Math.sin(s.a)*(rr-.02));
+    shelf.rotation.y=-s.a+Math.PI/2; g.add(shelf);
+  });
+  collide(2,0,-1.55,.55);
+  addHotspot(g, V3(Math.cos(-Math.PI/2-1.24)*1.4,1.5,Math.sin(-Math.PI/2-1.24)*1.4), 2,
+    'The Petrovascope',
+    'A camera rig tuned to the Petrova wavelength — the exact infrared line Astrophage emits (25.984 µm). Through this screen, an otherwise invisible universe lights up: fuel exhaust, Petrova lines, anything Astrophage-powered glowing ghost-red against the dark. The ship politely refuses to run the main drive while you\'re using it, for the same reason you don\'t stare into floodlights.');
+  addHotspot(g, V3(Math.cos(-Math.PI/2+.62)*1.4,1.5,Math.sin(-Math.PI/2+.62)*1.4), 2,
+    'Fuel readout',
+    'Every gram of Astrophage is logged. It took the output of an entire planet to breed two million kilograms of the stuff, and the mission plan spends nearly all of it getting here. The number on this screen is why the Beetles exist: the data can go home even when the crew can\'t.');
+
+  // airlock alcove
+  const alA=Math.PI*0.12;
+  const door=cyl(.5,.5,.1,M.hullDark,28);
+  door.rotation.z=Math.PI/2; door.rotation.y=alA;
+  door.position.set(Math.cos(alA)*(d.r-.06),1.15,Math.sin(alA)*(d.r-.06));
+  // orient disc flush with wall:
+  door.rotation.set(0,-alA+Math.PI/2,0); door.rotateX(Math.PI/2);
+  g.add(door);
+  const wheel=new THREE.Mesh(new THREE.TorusGeometry(.17,.03,8,24),M.metal);
+  wheel.position.set(Math.cos(alA)*(d.r-.16),1.15,Math.sin(alA)*(d.r-.16));
+  wheel.rotation.y=-alA+Math.PI/2; g.add(wheel);
+  deckLabel(2,'AIRLOCK',Math.cos(alA)*(d.r-.25),1.95,Math.sin(alA)*(d.r-.25),.45);
+  addHotspot(g, V3(Math.cos(alA)*(d.r-.4),1.2,Math.sin(alA)*(d.r-.4)), 2, 'EVA airlock',
+    'The way outside. It\'s a tight fit — one person, one suit, a lot of checklists. When something needs fixing (or investigating) on the hull, this is where the bravery happens.');
+
+  // EVA suit standing by
+  const suit=new THREE.Group();
+  const torso=cyl(.26,.3,.62,M.suit,16); torso.position.y=1.05; suit.add(torso);
+  const helm=sph(.21,M.suit,18,12); helm.position.y=1.52; suit.add(helm);
+  const visor=sph(.155,new THREE.MeshStandardMaterial({color:0x203040,roughness:.15,metalness:.4}),14,10);
+  visor.position.set(0,1.52,.09); visor.scale.z=.7; suit.add(visor);
+  [-.3,.3].forEach(x=>{const arm=cyl(.08,.07,.55,M.suit,10);arm.position.set(x,1.05,0);arm.rotation.z=x>0?-.25:.25;suit.add(arm);});
+  [-.12,.12].forEach(x=>{const leg=cyl(.1,.09,.72,M.suit,10);leg.position.set(x,.4,0);suit.add(leg);});
+  const pack=box(.4,.5,.18,M.metal); pack.position.set(0,1.1,-.26); suit.add(pack);
+  const suitA=alA+.75;
+  suit.position.set(Math.cos(suitA)*(d.r-.45),0,Math.sin(suitA)*(d.r-.45));
+  suit.lookAt(0,0,0); g.add(suit);
+  collide(2,suit.position.x,suit.position.z,.45);
+  addHotspot(g, V3(suit.position.x,1.8,suit.position.z), 2, 'Orlan EVA suit',
+    'A Russian-built Orlan-series EVA suit — the kind you climb into through a hatch in the back, like spacewalk armor. Ilyukhina\'s, Yáo\'s, and Grace\'s suits all made the trip; only one of them is getting used now.');
+
+  addHotspot(g, V3(0,d.h+.4,0), 2, 'The nose',
+    'Above the dome is the very tip of the ship. During the voyage the whole crew compartment rode nose-first behind a shield of fuel — because at 0.9c, a fleck of dust hits like a bomb. Small windows give Tau Ceti\'s honey-colored light a way in.');
+}
+
+/* ============================================================
+   Player / controls
+   ============================================================ */
+const player={x:0,z:1.3,yaw:Math.PI,pitch:0,vx:0,vz:0,bob:0};
+const keys={};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='KeyE') tryInspect();
+  if(e.code==='Escape') closeCard();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+
+/* pointer: drag look / orbit, tap to inspect, pinch zoom */
+const pointers=new Map();
+let dragDist=0, pinchD0=0;
+const joyState={active:false,id:null,dx:0,dy:0};
+const joyEl=document.getElementById('joy'), joyKnob=document.getElementById('joyKnob');
+
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  dragDist=0;
+  if(pointers.size===2){
+    const p=[...pointers.values()];
+    pinchD0=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  }
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId); if(!p)return;
+  const dx=e.clientX-p.x, dy=e.clientY-p.y;
+  p.x=e.clientX;p.y=e.clientY;
+  dragDist+=Math.abs(dx)+Math.abs(dy);
+  if(pointers.size===2){
+    const q=[...pointers.values()];
+    const dNow=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+    if(mode==='ext'){orbit.dist*= (pinchD0/Math.max(dNow,1)); orbit.dist=THREE.MathUtils.clamp(orbit.dist,10,220);}
+    pinchD0=dNow;
+    return;
+  }
+  if(mode==='ext'){
+    orbit.theta-=dx*.0055; orbit.phi=THREE.MathUtils.clamp(orbit.phi-dy*.0055,.15,Math.PI-.15);
+  }else if(mode==='int'){
+    player.yaw-=dx*.0042; player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.0042,-1.35,1.35);
+  }
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(dragDist<8 && pointers.size===0) tapInspect(e.clientX,e.clientY);
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
+canvas.addEventListener('wheel',e=>{
+  if(mode==='ext'){orbit.dist=THREE.MathUtils.clamp(orbit.dist*(1+e.deltaY*.0012),10,220);}
+},{passive:true});
+
+/* virtual joystick (touch) */
+function joySet(e){
+  const r=joyEl.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+  const m=Math.hypot(dx,dy), max=r.width/2;
+  if(m>max){dx*=max/m;dy*=max/m;}
+  joyState.dx=dx/max; joyState.dy=dy/max;
+  joyKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
+joyEl.addEventListener('pointerdown',e=>{joyState.active=true;joyState.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joySet(e);});
+joyEl.addEventListener('pointermove',e=>{if(joyState.active&&e.pointerId===joyState.id)joySet(e);});
+function joyEnd(e){if(e.pointerId===joyState.id){joyState.active=false;joyState.dx=joyState.dy=0;joyKnob.style.transform='translate(-50%,-50%)';}}
+joyEl.addEventListener('pointerup',joyEnd);
+joyEl.addEventListener('pointercancel',joyEnd);
+if('ontouchstart' in window) joyEl.style.display='block';
+
+/* ============================================================
+   Interaction: hotspot inspect
+   ============================================================ */
+const ray=new THREE.Raycaster();
+const cardEl=document.getElementById('card');
+function openCard(h){
+  document.getElementById('cardTitle').textContent=h.title;
+  document.getElementById('cardBody').textContent=h.body;
+  cardEl.style.display='block';
+}
+function closeCard(){cardEl.style.display='none';}
+document.getElementById('cardClose').onclick=closeCard;
+
+function activeHotspots(){
+  return hotspots.filter(h=> mode==='ext' ? h.scope==='ext' : h.scope===deck);
+}
+function tapInspect(cx,cy){
+  if(mode==='intro')return;
+  const cam=mode==='ext'?extCam:intCam;
+  const ndc=new THREE.Vector2(cx/innerWidth*2-1, -(cy/innerHeight)*2+1);
+  ray.setFromCamera(ndc,cam);
+  ray.params.Sprite={threshold:.4};
+  const list=activeHotspots().flatMap(h=>h.meshes);
+  const hits=ray.intersectObjects(list,false);
+  if(hits.length){
+    const h=hotspots.find(h=>h.meshes.includes(hits[0].object));
+    if(h)openCard(h);
+  }
+}
+let nearHotspot=null;
+function tryInspect(){ if(nearHotspot) openCard(nearHotspot); }
+
+/* ============================================================
+   Mode / deck management
+   ============================================================ */
+const fadeEl=document.getElementById('fade');
+const locEl=document.getElementById('loc');
+const hintEl=document.getElementById('hint');
+const climbEl=document.getElementById('climb');
+const spinCtl=document.getElementById('spinCtl');
+const btnMode=document.getElementById('btnMode');
+
+function fadeTo(fn){
+  fadeEl.style.opacity=1;
+  setTimeout(()=>{fn(); fadeEl.style.opacity=0;},470);
+}
+function setModeExt(){
+  mode='ext';
+  locEl.textContent='Tau Ceti · exterior';
+  btnMode.textContent='Go inside';
+  spinCtl.style.display='block';
+  climbEl.style.display='none';
+  closeCard();
+}
+/* spawn spot + what to look at, per deck */
+const SPAWNS=[
+  {x:.15,z:1.7,tx:-.9,tz:-1.2},    // dormitory: face the bunks
+  {x:-1.5,z:.95,tx:.4,tz:-1.15},   // lab: face the main table
+  {x:.4,z:1.25,tx:-.3,tz:-1.5},    // control: face the console
+];
+function setDeck(i, spawn){
+  mode='int'; deck=i;
+  const d=DECKS[i];
+  locEl.textContent=d.name;
+  btnMode.textContent='Go outside';
+  spinCtl.style.display='none';
+  if(spawn!==false){
+    const s=SPAWNS[i];
+    player.x=s.x; player.z=s.z; player.pitch=0;
+    player.yaw=Math.atan2(-(s.tx-s.x), -(s.tz-s.z));
+    player.vx=player.vz=0;
+  }
+  closeCard();
+}
+btnMode.onclick=()=>{
+  if(mode==='ext') fadeTo(()=>setDeck(2));   // enter through the nose/control room
+  else fadeTo(setModeExt);
+};
+document.getElementById('climbUp').onclick=()=>fadeTo(()=>setDeck(deck+1));
+document.getElementById('climbDown').onclick=()=>fadeTo(()=>setDeck(deck-1));
+
+document.getElementById('btnHelp').onclick=()=>document.getElementById('help').style.display='flex';
+document.getElementById('helpClose').onclick=()=>document.getElementById('help').style.display='none';
+
+document.getElementById('startExt').onclick=()=>{
+  document.getElementById('intro').style.display='none'; setModeExt();
+};
+document.getElementById('startInt').onclick=()=>{
+  document.getElementById('intro').style.display='none'; setDeck(0);
+};
+
+/* centrifuge */
+const btnSpin=document.getElementById('btnSpin');
+btnSpin.onclick=()=>{
+  centrifugeOn=!centrifugeOn;
+  btnSpin.textContent=centrifugeOn?'Retract centrifuge':'Spin up centrifuge';
+  btnSpin.classList.toggle('primary',!centrifugeOn);
+  if(centrifugeOn && orbit.dist<95) orbit.dist=95;
+  if(!centrifugeOn && orbit.dist>80) orbit.dist=46;
+};
+
+/* ============================================================
+   Per-frame update
+   ============================================================ */
+const _a=V3(0,0,0), _b=V3(0,0,0), _mid=V3(0,0,0), _dir=V3(0,0,0), _up=V3(0,1,0);
+
+function updateExterior(dt){
+  // centrifuge animation
+  const target=centrifugeOn?1:0;
+  centrifugeT += (target-centrifugeT)*Math.min(1,dt*.9);
+  const t=centrifugeT;
+  const sep=THREE.MathUtils.smoothstep(t,0,.45);           // separation
+  const flip=THREE.MathUtils.smoothstep(t,.4,.75);         // crew flips 180°
+  const spin=THREE.MathUtils.smoothstep(t,.7,1);           // spin ramp
+  crewPivot.position.z = 11 + sep*26;
+  aftGroup.position.z  = -sep*9;
+  crewPivot.rotation.x = flip*Math.PI;
+  spinAngle += dt * spin * .55;
+  spinGroup.rotation.x = spin>0.001 ? spinAngle : (spinAngle=0);
+
+  spinGroup.updateMatrixWorld(true);
+  cables.forEach((c,i)=>{
+    if(sep<.02){c.visible=false;return;}
+    c.visible=true;
+    window.__cableAnchors.a[i].getWorldPosition(_a);
+    window.__cableAnchors.b[i].getWorldPosition(_b);
+    _mid.addVectors(_a,_b).multiplyScalar(.5);
+    c.position.copy(_mid);
+    const len=_a.distanceTo(_b);
+    c.scale.set(1,len,1);
+    _dir.subVectors(_b,_a).normalize();
+    c.quaternion.setFromUnitVectors(_up,_dir);
+  });
+
+  // orbit camera
+  const {theta,phi,dist,target:tg}=orbit;
+  extCam.position.set(
+    tg.x+dist*Math.sin(phi)*Math.cos(theta),
+    tg.y+dist*Math.cos(phi),
+    tg.z+dist*Math.sin(phi)*Math.sin(theta));
+  extCam.lookAt(tg);
+
+  // hotspot pulse
+  const p=1+Math.sin(performance.now()*.004)*.18;
+  activeHotspots().forEach(h=>{
+    const base=h.sprite.userData.s||(h.sprite.userData.s=h.sprite.scale.x);
+    h.sprite.scale.set(base*p,base*p,1);
+  });
+  hintEl.style.display='none';
+  climbEl.style.display='none';
+}
+
+function updateInterior(dt){
+  const d=DECKS[deck];
+  // movement input
+  let mx=0,mz=0;
+  if(keys.KeyW||keys.ArrowUp)mz-=1;
+  if(keys.KeyS||keys.ArrowDown)mz+=1;
+  if(keys.KeyA||keys.ArrowLeft)mx-=1;
+  if(keys.KeyD||keys.ArrowRight)mx+=1;
+  mx+=joyState.dx; mz+=joyState.dy;
+  const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
+  const speed=1.9;
+  const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+  const wx=(mx*cos - mz*sin), wz=(-mx*sin - mz*cos);
+  player.vx += (wx*speed-player.vx)*Math.min(1,dt*10);
+  player.vz += (wz*speed-player.vz)*Math.min(1,dt*10);
+  player.x += player.vx*dt; player.z += player.vz*dt;
+
+  // wall clamp
+  const rad=Math.hypot(player.x,player.z), maxR=d.r-.38;
+  if(rad>maxR){player.x*=maxR/rad;player.z*=maxR/rad;}
+  // furniture colliders
+  colliders[deck].forEach(c=>{
+    const dx=player.x-c.x,dz=player.z-c.z,dist2=Math.hypot(dx,dz),min=c.r+.28;
+    if(dist2<min&&dist2>1e-4){player.x=c.x+dx/dist2*min;player.z=c.z+dz/dist2*min;}
+  });
+
+  // camera
+  const moving=Math.hypot(player.vx,player.vz)>.25;
+  player.bob += dt*(moving?7:0);
+  const bobY=moving?Math.sin(player.bob)*.03:0;
+  intCam.position.set(player.x, d.y+1.58+bobY, player.z);
+  intCam.rotation.set(0,0,0);
+  intCam.rotateY(player.yaw);
+  intCam.rotateX(player.pitch);
+
+  // ladder / climb UI
+  const nearLadder=Math.hypot(player.x,player.z)<1.35;
+  climbEl.style.display=nearLadder?'flex':'none';
+  document.getElementById('climbUp').style.display= (nearLadder&&deck<2)?'inline-block':'none';
+  document.getElementById('climbDown').style.display=(nearLadder&&deck>0)?'inline-block':'none';
+
+  // hotspot proximity + pulse
+  nearHotspot=null; let best=1.9;
+  const p=1+Math.sin(performance.now()*.004)*.18;
+  activeHotspots().forEach(h=>{
+    h.sprite.getWorldPosition(_a);
+    const dist2=Math.hypot(_a.x-player.x,_a.z-player.z);
+    if(dist2<best){best=dist2;nearHotspot=h;}
+    const base=h.sprite.userData.s||(h.sprite.userData.s=h.sprite.scale.x);
+    h.sprite.scale.set(base*p,base*p,1);
+  });
+  if(nearHotspot&&cardEl.style.display!=='block'){
+    hintEl.textContent='◉ '+nearHotspot.title+' — tap marker or press E';
+    hintEl.style.display='block';
+  }else hintEl.style.display='none';
+}
+
+/* hide other decks' hotspot sprites */
+function syncHotspotVisibility(){
+  hotspots.forEach(h=>{
+    h.sprite.visible = mode==='ext' ? h.scope==='ext' : h.scope===deck;
+  });
+}
+
+/* ============================================================
+   Resize + main loop
+   ============================================================ */
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);
+  extCam.aspect=w/h; extCam.updateProjectionMatrix();
+  intCam.aspect=w/h; intCam.updateProjectionMatrix();
+}
+addEventListener('resize',resize); resize();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  syncHotspotVisibility();
+  if(mode==='ext'||mode==='intro'){
+    updateExterior(dt);
+    if(mode==='intro'){orbit.theta+=dt*.05;}
+    renderer.render(extScene,extCam);
+  }else{
+    updateInterior(dt);
+    renderer.render(intScene,intCam);
+  }
+}
+animate();
+
+/* test hooks */
+window.__hm={setModeExt,setDeck,orbit,player,
+  setCentrifuge:v=>{centrifugeOn=v;centrifugeT=v?1:0;},
+  openHotspot:i=>openCard(hotspots[i]),hotspots};
+</script>
+</body>
+</html>
