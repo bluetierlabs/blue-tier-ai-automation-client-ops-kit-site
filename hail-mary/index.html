@@ -56,6 +56,32 @@
   #help kbd{background:#1c2630;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
   #fade{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;
     transition:opacity .45s ease;z-index:15}
+  #topbtns{flex-wrap:wrap;justify-content:flex-end}
+  #brief{display:none;z-index:30;background:rgba(3,6,10,.94);align-items:flex-start;overflow-y:auto;padding:16px}
+  #brief .box{max-width:860px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px 24px 26px;margin:0 auto}
+  #brief h2{font-size:20px;color:var(--accent);letter-spacing:.06em;margin-bottom:4px}
+  #brief h3{font-size:14.5px;color:var(--accent);margin:22px 0 8px;letter-spacing:.04em;text-transform:uppercase}
+  #brief p,#brief li{font-size:13.5px;line-height:1.65;color:var(--ink)}
+  #brief p{margin-bottom:8px}
+  #brief ul{padding-left:18px;margin-bottom:8px}
+  #brief .lede{color:var(--dim);margin-bottom:6px}
+  #brief .tw{overflow-x:auto;margin:6px 0 10px}
+  #brief table{border-collapse:collapse;width:100%;font-size:13px;min-width:420px}
+  #brief th,#brief td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  #brief th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  #brief td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #brief .calc{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:8px 0 12px}
+  #brief .sl{display:grid;grid-template-columns:150px 1fr 76px;gap:10px;align-items:center;font-size:13px;margin-bottom:8px}
+  #brief .sl output{text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+  #brief input[type=range]{width:100%;accent-color:#ffd27d}
+  #brief .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  #brief .out div{background:rgba(0,0,0,.28);border-radius:8px;padding:8px 10px}
+  #brief .out small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  #brief .out b{font-size:16px;font-variant-numeric:tabular-nums}
+  #brief .warn{color:#ff9d8a}
+  #briefClose{position:sticky;top:0;float:right;z-index:2}
+  @media (max-width:560px){ #brief .sl{grid-template-columns:1fr 64px} #brief .sl input{grid-column:1/-1} #brief .sl output{grid-row:1;grid-column:2} }
   #vig{position:fixed;inset:0;pointer-events:none;z-index:4;
     background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.42) 100%)}
   @media (max-width:640px){ #card{left:12px;width:auto} }
@@ -68,6 +94,8 @@
 <div id="topbar" class="hud">
   <div id="loc">Tau Ceti</div>
   <div id="topbtns">
+    <button id="btnReal" style="display:none">Real-life design</button>
+    <button id="btnBrief">Design brief</button>
     <button id="btnMode">Go inside</button>
     <button id="btnHelp">?</button>
   </div>
@@ -115,6 +143,120 @@
   </div>
 </div>
 
+<div id="brief" class="overlay">
+  <div class="box">
+    <button id="briefClose" class="primary">Close</button>
+    <h2>Flight design brief</h2>
+    <p class="lede">What the ship would have to be for a real three-person mission to Tau Ceti. Switch the exterior to "Real-life design" to see this ship at true scale.</p>
+
+    <h3>Ground rules</h3>
+    <p>One piece of fiction is allowed: Astrophage, a fuel that stores energy as mass and gives it all back as infrared light. Everything else here uses known physics and present-day engineering practice. Where known engineering runs out, the brief says so. Figures are my own estimates, rounded, and several are order-of-magnitude.</p>
+
+    <h3>Mission calculator</h3>
+    <p>Move the sliders to trade speed, comfort and fuel. The design point is 0.90c cruise, 1 g burns and 136 t dry.</p>
+    <div class="calc">
+      <div class="sl"><label for="cB">Cruise speed</label><input id="cB" type="range" min="0.5" max="0.98" step="0.01" value="0.9"><output id="oB"></output></div>
+      <div class="sl"><label for="cG">Burn acceleration</label><input id="cG" type="range" min="0.2" max="2" step="0.1" value="1"><output id="oG"></output></div>
+      <div class="sl"><label for="cD">Dry mass at arrival</label><input id="cD" type="range" min="80" max="300" step="2" value="136"><output id="oD"></output></div>
+      <div class="out" id="calcOut"></div>
+      <p id="calcNote" class="lede" style="margin:10px 0 0"></p>
+    </div>
+
+    <h3>Flight plan at the design point</h3>
+    <div class="tw"><table>
+      <tr><th>Phase</th><th>Distance</th><th>Time on board</th><th>Time on Earth</th><th>Attitude</th></tr>
+      <tr><td>Boost burn, 1 g</td><td class="n">1.25 ly</td><td class="n">1.43 yr</td><td class="n">2.00 yr</td><td>Nose first, drop tanks feeding</td></tr>
+      <tr><td>Cruise at 0.90c</td><td class="n">9.39 ly</td><td class="n">4.55 yr</td><td class="n">10.44 yr</td><td>Nose first, zero-g</td></tr>
+      <tr><td>Braking burn, 1 g</td><td class="n">1.25 ly</td><td class="n">1.43 yr</td><td class="n">2.00 yr</td><td>Tail first, after fuel transfer</td></tr>
+      <tr><td><b>Total</b></td><td class="n"><b>11.9 ly</b></td><td class="n"><b>7.4 yr</b></td><td class="n"><b>14.4 yr</b></td><td></td></tr>
+    </table></div>
+    <p>Going faster costs fuel steeply: a pure light-drive needs a mass ratio of e to the power of twice the rapidity, so 0.95c more than doubles the fuel load for about sixteen months saved on board.</p>
+
+    <h3>Propulsion</h3>
+    <ul>
+      <li><b>Thrust power at launch:</b> about 8.7 petawatts, roughly 440 times all the power humanity uses today.</li>
+      <li><b>Fuel flow:</b> under 100 grams per second, because every gram becomes light.</li>
+      <li><b>The real problem is waste heat.</b> The radiators can reject about 83 MW. The emitters may therefore absorb no more than about 10 parts per billion of the light they produce. No known material or mirror comes close; this is the second miracle the design needs.</li>
+      <li><b>The exhaust is a weapon.</b> About 77 GW leaves every square metre of the emitter plate. The drive can only be lit far from Earth and pointed away from anything that matters.</li>
+    </ul>
+
+    <h3>Shielding sets the shape</h3>
+    <p>At 0.90c the thin gas between the stars arrives as a 1.2 GeV proton beam. Assuming 0.1 atoms per cubic centimetre, the unshielded dose is on the order of sieverts per second, which is fatal in about a second.</p>
+    <ul>
+      <li><b>Fuel as shield:</b> stopping the beam and its secondary particles takes roughly 25 m of water-like material. The ship puts a 25 m column of fuel directly ahead of the crew.</li>
+      <li><b>Narrow ship:</b> shielding scales with frontal area, so everything sits inside one 16 m wide shadow.</li>
+      <li><b>Dust bumper:</b> a speck of dust hits with the energy of a small explosive. Three sacrificial graphite plates fly 34 m ahead so the debris spreads before reaching the tanks.</li>
+      <li><b>Fuel transfer before the flip:</b> braking is done tail first, so the braking fuel is pumped from the forward column to the aft column. The crew stay behind 25 m of fuel either way. As the ship slows the beam weakens faster than the fuel runs down.</li>
+      <li><b>Cosmic rays from the sides:</b> a full water jacket would cost about 4,000 t of extra fuel. Instead the three bunks sit in a 16 t shielded sleep vault. The crew still exceed today's career dose limits several times over.</li>
+    </ul>
+
+    <h3>Gravity and crew health</h3>
+    <ul>
+      <li><b>During burns:</b> thrust gives a steady 1 g, with "down" toward the engine. I chose 1 g over 1.5 g because it costs only half a year on board and cuts thrust power by a third.</li>
+      <li><b>During cruise:</b> a tether centrifuge would swing the crew out of the shield shadow, so cruise is zero-g. Four and a half years of zero-g is far beyond the 437-day record. A short-arm exercise centrifuge inside the hull helps, but this is an open medical risk.</li>
+      <li><b>At Tau Ceti:</b> the ship is no longer moving fast, so the tether centrifuge is safe. At 2 revolutions per minute the crew module rides 224 m from the centre on about 360 m of tether. Four finger-thick Zylon ropes carry the 540 kN load with a safety factor of 5.</li>
+      <li><b>The coma:</b> keeping people unconscious for years is not something medicine can do today. A real crew would be awake, which is why food dominates the supplies.</li>
+    </ul>
+
+    <h3>Life support and supplies</h3>
+    <div class="tw"><table>
+      <tr><th>Item</th><th>Basis</th><th>Mass</th></tr>
+      <tr><td>Food</td><td>1.8 kg per person per day packaged, 3 crew, 9.4 years</td><td class="n">18.5 t</td></tr>
+      <tr><td>Water and gas make-up</td><td>98% water recovery as on the space station, leak allowance</td><td class="n">3 t</td></tr>
+      <tr><td>Life-support hardware and spares</td><td>Two full strings plus spare parts for a decade</td><td class="n">6 t</td></tr>
+    </table></div>
+    <p>Pressurised volume is about 150 cubic metres across three decks, which is comfortably above the 25 cubic metres per person NASA uses as a long-mission minimum. The book's three-deck layout holds up.</p>
+
+    <h3>Power and heat</h3>
+    <ul>
+      <li><b>Electrical power:</b> two 100 kW heat engines run off Astrophage at its fixed 96.4 °C. The fuel needed for this is negligible.</li>
+      <li><b>Shield heating:</b> the incoming gas dumps about 300 kW into the forward fuel column. Two white radiator wings beside the column reject it.</li>
+      <li><b>Drive radiators:</b> four fins of about 700 square metres in total run at 1,200 K, glowing dull orange.</li>
+    </ul>
+
+    <h3>Getting the data home</h3>
+    <p>A 1 kW laser through a 1 m telescope delivers only about a hundred photons per second to the largest telescope on Earth, and Tau Ceti outshines it. That is tens of bits per second at best. Small return probes carrying storage are the sensible answer, so the four Beetles stay. Each needs about 19 kg of fuel for every kilogram it brings to rest at Earth.</p>
+
+    <h3>Mass budget</h3>
+    <div class="tw"><table>
+      <tr><th>Group</th><th>Contents</th><th>Mass</th></tr>
+      <tr><td>Crew module</td><td>Pressure hull, decks, airlock, suits</td><td class="n">16 t</td></tr>
+      <tr><td>Sleep vault</td><td>Radiation shielding around the bunks</td><td class="n">16 t</td></tr>
+      <tr><td>Supplies and life support</td><td>Food, water, hardware, spares</td><td class="n">27.5 t</td></tr>
+      <tr><td>Laboratory</td><td>Instruments and sample handling</td><td class="n">5 t</td></tr>
+      <tr><td>Drive</td><td>Emitter plate, thrust truss, radiators</td><td class="n">18 t</td></tr>
+      <tr><td>Shield columns</td><td>Two 25 m tanks, pumps, cooling loop</td><td class="n">12 t</td></tr>
+      <tr><td>Bumper and boom</td><td>Three graphite plates on a 34 m truss</td><td class="n">6 t</td></tr>
+      <tr><td>Power, avionics, comms</td><td>Heat engines, computers, laser terminal</td><td class="n">7 t</td></tr>
+      <tr><td>Centrifuge gear and Beetles</td><td>Tethers, winches, four probes</td><td class="n">5 t</td></tr>
+      <tr><td>Margin</td><td>20%</td><td class="n">23 t</td></tr>
+      <tr><td><b>Dry mass at arrival</b></td><td></td><td class="n"><b>136 t</b></td></tr>
+      <tr><td>Fuel</td><td>2,292 t boost, 490 t braking, 10 t reserve</td><td class="n">2,792 t</td></tr>
+      <tr><td>Drop tanks</td><td>Six, discarded after the boost burn</td><td class="n">46 t</td></tr>
+      <tr><td><b>Launch mass</b></td><td></td><td class="n"><b>2,974 t</b></td></tr>
+    </table></div>
+    <p>That is about twenty launches of a 150 t heavy-lift rocket to assemble in orbit. The fuel holds 2.5 × 10²³ joules: roughly 400 years of world energy use, or every bit of sunlight that hits Earth for 17 days.</p>
+
+    <h3>What changes from the book ship</h3>
+    <ul>
+      <li>About 118 m long instead of a compact capsule-and-tanks stack, because the shield column and bumper need length.</li>
+      <li>Fuel sits ahead of and behind the crew, not only behind.</li>
+      <li>Roughly 40% more fuel, a slower 7.4-year crossing, and an awake crew.</li>
+      <li>The centrifuge is used only on arrival.</li>
+    </ul>
+
+    <h3>Still unsolved</h3>
+    <ul>
+      <li class="warn">Astrophage itself, and breeding 2,800 t of it.</li>
+      <li class="warn">Emitters that lose under 10 parts per billion of their output as heat.</li>
+      <li class="warn">Keeping three people healthy through 4.5 years of zero-g and a radiation dose above every current limit.</li>
+      <li class="warn">Running complex machinery for a decade with no resupply.</li>
+      <li class="warn">It is one-way. A return trip would square the mass ratio, to roughly 60,000 t of fuel.</li>
+    </ul>
+    <p class="lede">Without Astrophage there is no version of this mission. The best real concepts, fusion rockets and laser-pushed sails, could send a small uncrewed probe past a nearby star in decades, but cannot stop a crewed ship at Tau Ceti within a lifetime.</p>
+  </div>
+</div>
+
 <div id="fade"></div>
 
 <script src="./three.min.js"></script>
@@ -154,6 +296,7 @@ const V3 = (x,y,z)=>new THREE.Vector3(x,y,z);
 /* ---------- state ---------- */
 let mode = 'intro';          // 'intro' | 'ext' | 'int'
 let deck = 0;                // current deck index when inside
+let realMode = false;         // exterior shows the real-life flight design instead of the book ship
 let centrifugeT = 0, centrifugeOn = false, spinAngle = 0;
 
 /* ============================================================
@@ -531,9 +674,9 @@ const sunDir = V3(.55,.28,-.79).normalize();
   const dl=new THREE.DirectionalLight(0xfff0d8, 3.4); dl.position.copy(sunDir.clone().multiplyScalar(120));
   dl.castShadow=true;
   dl.shadow.mapSize.set(IS_TOUCH?1024:2048, IS_TOUCH?1024:2048);
-  Object.assign(dl.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:10,far:260});
+  Object.assign(dl.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:340});
   dl.shadow.bias=-.0006; dl.shadow.normalBias=.06;
-  extScene.add(dl);
+  extScene.add(dl); extScene.add(dl.target); window.__sun=dl;
   extScene.add(new THREE.AmbientLight(0x223244, .9));
   const fill=new THREE.DirectionalLight(0x3a4c66,.7); fill.position.set(-40,-20,60); extScene.add(fill);
   extScene.environment = makeEnv(s=>{
@@ -579,7 +722,7 @@ const sunDir = V3(.55,.28,-.79).normalize();
   const pl2=new THREE.Mesh(new THREE.TubeGeometry(curve,80,9,6,false),
     new THREE.MeshBasicMaterial({color:0xff2a14,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));
   extScene.add(pl2);
-  addHotspot(extScene, p.position.clone().add(V3(0,90,0)), 'ext', 'Adrian',
+  addHotspot(extScene, p.position.clone().add(V3(0,90,0)), 'sky', 'Adrian',
     'A hot, deep-atmosphere planet orbiting Tau Ceti — with a Petrova line of its own arcing away from it. If Astrophage breeds here the way it breeds at other stars, this planet is where the answers are.', 42);
 }
 
@@ -605,7 +748,7 @@ const sunDir = V3(.55,.28,-.79).normalize();
   }
   g.position.set(150,26,-90); g.rotation.y=.7;
   extScene.add(g);
-  addHotspot(extScene, g.position.clone().add(V3(0,9,0)), 'ext', 'The Blip-A',
+  addHotspot(extScene, g.position.clone().add(V3(0,9,0)), 'sky', 'The Blip-A',
     'Another ship, parked in the neighborhood. It is definitely not from Earth, and its hull laughs at everything Grace knows about materials science. If you\'ve made it to Chapter 15, you\'ve already met the engineer who lives aboard. Question?', 42);
 }
 
@@ -782,6 +925,135 @@ const cables=[];
 for(let i=0;i<3;i++){
   const c=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,6),M.cable);
   c.visible=false; extScene.add(c); cables.push(c);
+}
+
+/* ============================================================
+   REAL-LIFE FLIGHT DESIGN — true scale, 1 unit = 1 m
+   See the design brief for the reasoning behind each part.
+   ============================================================ */
+const realRoot=new THREE.Group(); realRoot.visible=false; extScene.add(realRoot);
+{
+  const R=realRoot;
+  const hullTexL=hullTex.clone(); hullTexL.repeat.set(4,3); hullTexL.needsUpdate=true;
+  const hullL=new THREE.MeshStandardMaterial({map:hullTexL,bumpMap:hullTexL,bumpScale:1.2,roughness:.5,metalness:.35});
+  const tankTexL=tankTex.clone(); tankTexL.repeat.set(3,2); tankTexL.needsUpdate=true;
+  const tankL=new THREE.MeshStandardMaterial({map:tankTexL,roughness:.32,metalness:.8});
+  const columnMat=new THREE.MeshStandardMaterial({color:0xe6e9ec,roughness:.45,metalness:.3});
+  const graphite=new THREE.MeshStandardMaterial({color:0x3b4047,roughness:.85,metalness:.15});
+  const radWhite=new THREE.MeshStandardMaterial({color:0xece7da,roughness:.8,side:THREE.DoubleSide});
+  const radHot=new THREE.MeshStandardMaterial({color:0x2a1a14,roughness:.7,emissive:0xff5a1c,emissiveIntensity:.85});
+  const along=(mesh,z)=>{mesh.rotation.x=Math.PI/2;mesh.position.z=z;R.add(mesh);return mesh;};
+  /* domed tank running from z0 to z0+len */
+  function tank(r,len,z0,mat,x=0,y=0){
+    const g=new THREE.Group();
+    g.add(cyl(r,r,len-r,mat,32));
+    [1,-1].forEach(sg=>{const c=sph(r,mat,32,16);c.scale.y=.5;c.position.y=sg*(len-r)/2;g.add(c);});
+    g.rotation.x=Math.PI/2; g.position.set(x,y,z0+len/2); R.add(g); return g;
+  }
+  const HS=(x,y,z,title,body)=>addHotspot(R,V3(x,y,z),'real',title,body,13);
+
+  /* 1. dust bumper: three sacrificial plates 34 m ahead of the tanks */
+  [79,80.5,82].forEach(z=>{
+    along(cyl(8,8,.15,graphite,48),z);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(8,.09,8,72),M.metal); rim.position.z=z; R.add(rim);
+  });
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3+.5;
+    const lg=cyl(.12,.12,34,M.metal,8); lg.rotation.x=Math.PI/2; lg.position.set(Math.cos(a)*2.2,Math.sin(a)*2.2,62); R.add(lg);
+  }
+  for(let z=47;z<79;z+=5.3){const rg=new THREE.Mesh(new THREE.TorusGeometry(2.2,.07,6,24),M.metal);rg.position.z=z;R.add(rg);}
+  HS(0,9.5,80.5,'Dust bumper',
+    'Three graphite plates, 16 m across, flying 34 m ahead of the tanks. At 0.90c a typical dust grain arrives with about a joule of energy and a rare large one with the punch of a firecracker. The first plate turns each grain into plasma, and the gap lets that plasma spread before it reaches anything that matters. Over the whole trip each square metre takes roughly the energy of five tonnes of TNT, so the plates are expected to erode.');
+  HS(0,3.6,62,'Bumper boom',
+    'A 34 m open truss. It is long because the debris cloud from a dust strike needs distance to spread out and thin. Everything behind it, including radiators and drop tanks, stays inside the bumper\'s 16 m shadow.');
+
+  /* 2. forward shield column */
+  tank(2.8,25,20,columnMat);
+  [26,33,40].forEach(z=>{const s=new THREE.Mesh(new THREE.TorusGeometry(2.82,.06,6,40),M.hullDark);s.position.z=z;R.add(s);});
+  HS(0,4.2,36,'Forward shield column',
+    'A 25 m column of Astrophage fuel directly ahead of the crew. Interstellar gas hits at 0.90c as a 1.2 GeV proton beam that would deliver a fatal dose in about a second. It takes roughly 25 m of water-like material to stop the beam and the shower of secondary particles it makes. This fuel is the braking fuel, so it rides along for free until it is needed.');
+  /* shield-cooling radiators */
+  [1,-1].forEach(sg=>{
+    const pn=box(.08,4.6,16,radWhite); pn.position.set(0,sg*5.15,33); R.add(pn);
+    for(let k=0;k<4;k++){const st=box(.1,.1,16,M.metal);st.position.set(0,sg*(3+k*1.45),33);R.add(st);}
+  });
+  HS(0,-7.9,33,'Shield cooling radiators',
+    'The incoming gas deposits about 300 kW of heat in the forward column. Two white wings, about 300 square metres of radiating surface in total, reject it at the fuel\'s natural 96 °C. They sit edge-on to the direction of flight so they stay inside the bumper\'s shadow.');
+
+  /* 3. crew module */
+  along(cyl(2.5,2.5,12,hullL,40),14);
+  [8.1,12,16,19.9].forEach(z=>{const s=new THREE.Mesh(new THREE.TorusGeometry(2.52,.06,8,48),M.hullDark);s.position.z=z;R.add(s);});
+  [[.5,17.5],[-.5,17.5],[1.57,13.5]].forEach(([ang,z])=>{
+    const w=cyl(.22,.22,.1,M.winLit,18); w.position.set(Math.sin(ang)*2.5,Math.cos(ang)*2.5,z); w.rotation.z=-ang; R.add(w);
+  });
+  const nm=new THREE.Mesh(new THREE.PlaneGeometry(5.4,1.0),
+    new THREE.MeshBasicMaterial({map:makeTexture(1024,192,(ctx,w,h)=>{
+      ctx.font='bold 118px ui-sans-serif, system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#22303c';ctx.fillText('HAIL MARY',w/2,h/2);
+      ctx.strokeStyle='#b03030';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(60,166);ctx.lineTo(w-60,166);ctx.stroke();
+    }),transparent:true,side:THREE.DoubleSide}));
+  nm.rotation.y=Math.PI/2; nm.position.set(2.57,0,14); R.add(nm);
+  const nm2=nm.clone(); nm2.rotation.y=-Math.PI/2; nm2.position.x=-2.57; R.add(nm2);
+  const hatch=cyl(.55,.6,.16,M.hullDark,28); hatch.position.set(0,2.52,17); R.add(hatch);
+  HS(0,3.9,15,'Crew module',
+    'Five metres across and 12 m long: the same three decks as the book ship plus a storage deck, about 150 cubic metres of living space for three. During burns "down" is toward the engine. The module is only as wide as the shield columns, because every extra square metre of frontal area needs another 25 m of shielding in front of it.');
+  HS(3.6,-1.4,10.5,'Sleep vault',
+    'Cosmic rays arrive from every side, and a full water jacket around the module would cost about 4,000 t of extra fuel. So only the three bunks are heavily shielded: a 16 t vault with half a metre of water-equivalent wall, where the crew spend a third of every day. Their total dose still ends up several times today\'s career limit for astronauts.');
+  /* astronaut on EVA, for scale */
+  {
+    const a=new THREE.Group();
+    const t=cyl(.24,.26,.7,M.suit,12); t.position.y=1.05; a.add(t);
+    const hd=sph(.2,M.suit,14,10); hd.position.y=1.58; a.add(hd);
+    [-.11,.11].forEach(x=>{const l=cyl(.09,.08,.8,M.suit,8);l.position.set(x,.4,0);a.add(l);});
+    [-.3,.3].forEach(x=>{const l=cyl(.07,.06,.6,M.suit,8);l.position.set(x,1.05,0);l.rotation.z=x>0?-.5:.5;a.add(l);});
+    a.position.set(.9,2.55,17.6); R.add(a);
+    const tag=labelSprite('1.8 m astronaut',{fs:40,scale:2.2}); tag.position.set(.9,6.2,17.6); R.add(tag);
+  }
+
+  /* 4. service ring: tether winches, Beetles, laser terminal */
+  along(cyl(3.3,3.3,1.6,M.hullDark,40),7.2);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4;
+    const d=cyl(.45,.45,.9,M.metal,16); d.rotation.z=a; d.position.set(Math.cos(a)*3.5,Math.sin(a)*3.5,7.2); R.add(d);
+    const b=box(.5,.42,.9,M.tank); b.position.set(Math.cos(a+.4)*3.75,Math.sin(a+.4)*3.75,7.2); b.rotation.z=a+.4-Math.PI/2; R.add(b);
+  }
+  const scope=cyl(.5,.5,2.2,M.white,20); scope.rotation.x=Math.PI/2; scope.position.set(-3.9,0,7.6); R.add(scope);
+  HS(4.6,4.6,7.2,'Service ring: tethers, Beetles, laser',
+    'Four tether winches for the arrival centrifuge, the four Beetle return probes, and a 1 m laser telescope. At Tau Ceti the ship splits here and spins at 2 revolutions per minute, with the crew module 224 m from the centre for a full 1 g. That cannot be done during cruise because it would swing the crew out from behind the shield. The laser can only manage tens of bits per second across 11.9 light-years, which is why the Beetles carry the real data home.');
+
+  /* 5. aft shield column + six drop tanks */
+  tank(2.8,25,-19,columnMat);
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    tank(2.3,23,-18,tankL,Math.cos(a)*5.3,Math.sin(a)*5.3);
+  }
+  [-13,-6.5,0].forEach(z=>{const s=new THREE.Mesh(new THREE.TorusGeometry(7.62,.08,8,72),M.hullDark);s.position.z=z;R.add(s);});
+  HS(0,8.6,-6,'Drop tanks',
+    'Six tanks holding the 2,292 t of fuel for the boost burn. Once empty they are released, which saves hauling 46 t of dead tankage through the braking burn. Their outer edge sits just inside the bumper\'s shadow.');
+  HS(0,3.6,5.2,'Aft shield column and the flip',
+    'Braking is done tail first, which would leave the crew facing the oncoming gas with nothing in the way. So before the flip, the 490 t of braking fuel is pumped from the forward column into this one. The crew stay behind 25 m of fuel in both directions. As the ship slows, the incoming beam weakens faster than the fuel is used up.');
+
+  /* 6. thrust truss, hot radiators, emitter plate */
+  along(cyl(1.2,1.2,16,M.darkMetal,16),-27);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4;
+    const f=box(.1,6.3,14,radHot); f.position.set(Math.cos(a)*4.65,Math.sin(a)*4.65,-27); f.rotation.z=a-Math.PI/2; R.add(f);
+  }
+  HS(6.4,6.4,-27,'Drive radiators',
+    'Four fins with about 700 square metres of surface, running at 1,200 K and glowing dull orange. Together they can reject about 83 MW. The drive puts out 8.7 petawatts, so the emitters may absorb no more than about 10 parts per billion of their own light. Nothing known comes close to that; it is the hardest unsolved part of the design.');
+  along(cyl(6.2,6.2,1.2,M.darkMetal,48),-36);
+  const emT=emitterTex.clone(); emT.wrapS=emT.wrapT=THREE.RepeatWrapping; emT.repeat.set(5,5); emT.needsUpdate=true;
+  const face=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshBasicMaterial({map:emT}));
+  face.rotation.y=Math.PI; face.position.z=-36.62; R.add(face);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:driveHaloTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8}));
+  halo.scale.set(24,24,1); halo.position.z=-37.6; R.add(halo);
+  const rl=new THREE.PointLight(0xff3018,2500,140,2); rl.position.set(0,0,-44); R.add(rl);
+  HS(0,7.6,-36,'Emitter plate',
+    'A 12 m disc of Astrophage emitters. At launch it converts under 100 grams of fuel per second into 8.7 petawatts of infrared light, about 440 times the power the whole human world uses. That gives 1 g of thrust to a 2,974 t ship. About 77 GW leaves each square metre, so the exhaust destroys anything behind the ship for a very long way. The red glow is drawn in so you can see it; the real light is invisible.');
+
+  R.traverse(o=>{
+    if(o.isMesh && !o.material.isMeshBasicMaterial && !o.material.transparent){ o.castShadow=true; o.receiveShadow=true; }
+  });
 }
 
 /* exterior orbit camera state */
@@ -1240,7 +1512,7 @@ canvas.addEventListener('pointermove',e=>{
   if(pointers.size===2){
     const q=[...pointers.values()];
     const dNow=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
-    if(mode==='ext'){orbit.dist*= (pinchD0/Math.max(dNow,1)); orbit.dist=THREE.MathUtils.clamp(orbit.dist,10,220);}
+    if(mode==='ext'){orbit.dist*= (pinchD0/Math.max(dNow,1)); orbit.dist=THREE.MathUtils.clamp(orbit.dist,realMode?30:10,realMode?600:220);}
     pinchD0=dNow;
     return;
   }
@@ -1257,7 +1529,7 @@ function endPointer(e){
 canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>{
-  if(mode==='ext'){orbit.dist=THREE.MathUtils.clamp(orbit.dist*(1+e.deltaY*.0012),10,220);}
+  if(mode==='ext'){orbit.dist=THREE.MathUtils.clamp(orbit.dist*(1+e.deltaY*.0012),realMode?30:10,realMode?600:220);}
 },{passive:true});
 
 /* virtual joystick (touch) */
@@ -1289,9 +1561,10 @@ function openCard(h){
 function closeCard(){cardEl.style.display='none';}
 document.getElementById('cardClose').onclick=closeCard;
 
-function activeHotspots(){
-  return hotspots.filter(h=> mode==='ext' ? h.scope==='ext' : h.scope===deck);
+function scopeOn(h){
+  return mode==='int' ? h.scope===deck : (h.scope==='sky' || h.scope===(realMode?'real':'ext'));
 }
+function activeHotspots(){ return hotspots.filter(scopeOn); }
 function tapInspect(cx,cy){
   if(mode==='intro')return;
   const cam=mode==='ext'?extCam:intCam;
@@ -1317,6 +1590,7 @@ const hintEl=document.getElementById('hint');
 const climbEl=document.getElementById('climb');
 const spinCtl=document.getElementById('spinCtl');
 const btnMode=document.getElementById('btnMode');
+const btnReal=document.getElementById('btnReal');
 
 function fadeTo(fn){
   fadeEl.style.opacity=1;
@@ -1324,9 +1598,10 @@ function fadeTo(fn){
 }
 function setModeExt(){
   mode='ext';
-  locEl.textContent='Tau Ceti · exterior';
+  locEl.textContent=realMode?'Tau Ceti · real-life design':'Tau Ceti · exterior';
   btnMode.textContent='Go inside';
-  spinCtl.style.display='block';
+  spinCtl.style.display=realMode?'none':'block';
+  btnReal.style.display='inline-block';
   climbEl.style.display='none';
   closeCard();
 }
@@ -1343,6 +1618,7 @@ function setDeck(i, spawn){
   locEl.textContent=d.name;
   btnMode.textContent='Go outside';
   spinCtl.style.display='none';
+  btnReal.style.display='none';
   if(spawn!==false){
     const s=SPAWNS[i];
     player.x=s.x; player.z=s.z; player.pitch=0;
@@ -1399,7 +1675,7 @@ function updateExterior(dt){
 
   spinGroup.updateMatrixWorld(true);
   cables.forEach((c,i)=>{
-    if(sep<.02){c.visible=false;return;}
+    if(sep<.02||realMode){c.visible=false;return;}
     c.visible=true;
     window.__cableAnchors.a[i].getWorldPosition(_a);
     window.__cableAnchors.b[i].getWorldPosition(_b);
@@ -1489,7 +1765,7 @@ function updateInterior(dt){
 /* hide other decks' hotspot sprites */
 function syncHotspotVisibility(){
   hotspots.forEach(h=>{
-    h.sprite.visible = mode==='ext' ? h.scope==='ext' : h.scope===deck;
+    h.sprite.visible = scopeOn(h);
   });
 }
 
@@ -1535,8 +1811,67 @@ function animate(){
 }
 animate();
 
+/* ---------- real-life design toggle + design brief ---------- */
+function setReal(on){
+  realMode=on;
+  shipRoot.visible=!on; realRoot.visible=on;
+  orbit.target.set(0,0,on?22:2);
+  orbit.dist=on?175:46; orbit.theta=on?.55:.85; orbit.phi=1.25;
+  if(window.__sun){
+    __sun.target.position.set(0,0,on?22:0);
+    __sun.position.copy(sunDir).multiplyScalar(150).add(__sun.target.position);
+  }
+  btnReal.textContent=on?'Book ship':'Real-life design';
+  if(on && centrifugeOn) btnSpin.click();
+  closeCard();
+  if(mode==='ext') setModeExt();
+}
+btnReal.onclick=()=>fadeTo(()=>setReal(!realMode));
+const briefEl=document.getElementById('brief');
+document.getElementById('btnBrief').onclick=()=>{briefEl.style.display='flex';briefEl.scrollTop=0;};
+document.getElementById('briefClose').onclick=()=>briefEl.style.display='none';
+
+/* mission calculator: boost, coast, brake with an ideal light drive */
+function mission(beta,g,dry){
+  const LY=11.9, cg=0.96893/g;               // c/a in years, which is also c²/a in light-years
+  let phi=Math.atanh(beta);
+  const phiMax=Math.acosh(1+(LY/2)/cg), capped=phi>phiMax;
+  if(capped) phi=phiMax;
+  const b=Math.tanh(phi), gam=Math.cosh(phi), e=Math.exp(phi);
+  const arrive=dry+10;                        // 10 t on-station reserve
+  const cruise=arrive*e;
+  const drop=.02*(e-1)*cruise/(1-.02*(e-1));  // drop tanks are 2% of the boost fuel
+  const launch=(cruise+drop)*e;
+  const tauB=cg*phi, tB=cg*Math.sinh(phi), dB=cg*(gam-1);
+  const dC=Math.max(0,LY-2*dB), tC=dC/b, tauC=tC/gam;
+  const P=launch*1000*g*9.80665*2.998e8;
+  return {b,gam,capped,launch,fuel:launch-dry-drop,ship:2*tauB+tauC,earth:2*tB+tC,zeroG:tauC,
+          P,flow:P/8.988e16,loss:83e6/P,proton:(gam-1)*.938};
+}
+function fmt(n,d=0){return n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});}
+function runCalc(){
+  const B=+document.getElementById('cB').value, G=+document.getElementById('cG').value, D=+document.getElementById('cD').value;
+  document.getElementById('oB').textContent=B.toFixed(2)+' c';
+  document.getElementById('oG').textContent=G.toFixed(1)+' g';
+  document.getElementById('oD').textContent=fmt(D)+' t';
+  const m=mission(B,G,D);
+  const cells=[
+    ['Launch mass',fmt(m.launch)+' t'],['Fuel',fmt(m.fuel)+' t'],
+    ['Time on board',m.ship.toFixed(1)+' yr'],['Time on Earth',m.earth.toFixed(1)+' yr'],
+    ['Zero-g cruise',m.zeroG.toFixed(1)+' yr'],['Time dilation',m.gam.toFixed(2)+'×'],
+    ['Thrust power',(m.P/1e15).toFixed(1)+' PW'],['Fuel flow',(m.flow*1000).toFixed(0)+' g/s'],
+    ['Allowed emitter loss',(m.loss*1e9).toFixed(1)+' ppb'],['Incoming protons',m.proton.toFixed(2)+' GeV'],
+  ];
+  document.getElementById('calcOut').innerHTML=cells.map(c=>`<div><small>${c[0]}</small><b>${c[1]}</b></div>`).join('');
+  document.getElementById('calcNote').textContent = m.capped
+    ? `At ${G.toFixed(1)} g the ship cannot reach ${B.toFixed(2)}c before the halfway point, so it tops out at ${m.b.toFixed(2)}c and burns the whole way.`
+    : 'Launch mass includes fuel, drop tanks and a 10 t on-station reserve.';
+}
+['cB','cG','cD'].forEach(id=>document.getElementById(id).addEventListener('input',runCalc));
+runCalc();
+
 /* test hooks */
-window.__hm={setModeExt,setDeck,orbit,player,
+window.__hm={setModeExt,setDeck,orbit,player,setReal,mission,
   setCentrifuge:v=>{centrifugeOn=v;centrifugeT=v?1:0;},
   openHotspot:i=>openCard(hotspots[i]),hotspots};
 </script>
